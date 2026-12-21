@@ -79,6 +79,10 @@ export class Game {
     this.setState('playing');
   }
 
+  showNextLevel() {
+    this.setState('level2locked');
+  }
+
   goToMenu() {
     this.setState('menu');
   }
@@ -115,7 +119,7 @@ export class Game {
     if (this.state !== 'playing') return;
     const tower = this.selectedTower;
     tower.angle = wrapAngle(tower.angle + ROTOR_STEP * direction);
-    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${windSpeedForAngle(tower.angle)} knots.`;
+    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${windSpeedForAngle(tower.angle, this.stage.targetSpeed)} knots.`;
     this.alignedTime = 0;
     this.publish();
   }
@@ -142,7 +146,7 @@ export class Game {
         this.alignedTime += delta;
         this.message = 'Both gauges are aligned. Hold the harmony…';
         if (this.alignedTime >= ALIGN_DELAY) {
-          this.setState('complete');
+          this.setState(this.stage.stage === 3 ? 'levelComplete' : 'complete');
           this.message = 'The court is in harmony.';
         }
       } else {
@@ -168,9 +172,9 @@ export class Game {
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(this.sceneScale, 0, 0, this.sceneScale, this.sceneOffsetX, this.sceneOffsetY);
     drawDesert(ctx, this.sceneTime);
-    drawWind(ctx, this.sceneTime, this.towers);
+    drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed);
     for (let index = 0; index < this.towers.length; index++) {
-      drawTower(ctx, this.towers[index], index, index === this.selectedIndex, this.sceneTime);
+      drawTower(ctx, this.towers[index], index, index === this.selectedIndex, this.sceneTime, this.stage.targetSpeed);
     }
     this.drawCourtLine(ctx);
   }
@@ -212,7 +216,7 @@ export class Game {
   }
 
   get inTuneCount() {
-    return this.towers.filter((tower) => windSpeedForAngle(tower.angle) === this.stage.targetSpeed).length;
+    return this.towers.filter((tower) => windSpeedForAngle(tower.angle, this.stage.targetSpeed) === this.stage.targetSpeed).length;
   }
 
   isSolved() {

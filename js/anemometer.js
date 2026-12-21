@@ -1,10 +1,10 @@
 import { windSpeedForAngle } from './levels.js';
 
-export function drawTower(ctx, tower, index, selected, time) {
+export function drawTower(ctx, tower, index, selected, time, targetSpeed) {
   const x = tower.x;
   const baseY = 462;
   const rotorY = 286;
-  const speed = windSpeedForAngle(tower.angle);
+  const speed = windSpeedForAngle(tower.angle, targetSpeed);
 
   ctx.save();
   if (selected) {

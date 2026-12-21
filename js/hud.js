@@ -1,4 +1,4 @@
-const SCREEN_IDS = ['screen-menu', 'screen-instructions', 'screen-game', 'screen-pause', 'screen-complete'];
+const SCREEN_IDS = ['screen-menu', 'screen-instructions', 'screen-game', 'screen-pause', 'screen-complete', 'screen-level-complete', 'screen-level2locked'];
 
 export class HUD {
   constructor(documentRef) {
@@ -28,6 +28,8 @@ export class HUD {
       playing: ['screen-game'],
       paused: ['screen-game', 'screen-pause'],
       complete: ['screen-complete'],
+      levelComplete: ['screen-level-complete'],
+      level2locked: ['screen-level2locked'],
     }[state] || ['screen-menu'];
 
     for (const [id, element] of Object.entries(this.screens)) {
@@ -51,7 +53,7 @@ export class HUD {
     this.completeEyebrow.lastChild.textContent = ' THE COURT IS IN HARMONY';
     this.completeCopy.innerHTML = `Both instruments sing at <b>${snapshot.targetSpeed} knots</b>.<br>Stage ${snapshot.stageNumber} is complete.`;
     this.completeReplay.textContent = `Replay stage ${snapshot.stageNumber}`;
-    this.completeNext.hidden = snapshot.stageNumber >= 2;
+    this.completeNext.hidden = snapshot.stageNumber >= 3;
   }
 }
 

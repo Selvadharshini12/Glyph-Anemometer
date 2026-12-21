@@ -4,7 +4,7 @@ Glyph Anemometer is a small, atmospheric wind-balancing puzzle built with HTML5 
 
 ## Level 1: The First and Higher Measures
 
-The first level introduces the two sandstone anemometers across three-stage progression. Stage 1 targets **40 knots**; Stage 2 targets **60 knots**.
+The first level introduces the two sandstone anemometers across three-stage progression. Stage 1 targets **40 knots**, Stage 2 targets **60 knots**, and Stage 3 targets **80 knots**.
 
 - Use **Left / Right Arrow** to rotate the selected rotor by 5 degrees.
 - Use **Up / Down Arrow** to select a tower.
@@ -44,7 +44,7 @@ Glyph Anemometer/
     └── wind.js
 ```
 
-Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. Level 1 Stages 1 and 2 are implemented; Stage 3 and the crystal/hazard systems are intentionally not included yet.
+Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. All three Level 1 stages are implemented; the crystal/hazard systems and Level 2 gameplay are intentionally not included yet.
 
 ## Git
 

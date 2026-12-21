@@ -19,10 +19,23 @@ export const LEVEL_ONE_STAGES = Object.freeze([
       Object.freeze({ name: 'Monolith II', x: 710, angle: 210, windBearing: 0 }),
     ]),
   }),
+  Object.freeze({
+    level: 1,
+    stage: 3,
+    title: 'The Highest Measure',
+    targetSpeed: 80,
+    towers: Object.freeze([
+      Object.freeze({ name: 'Monolith I', x: 290, angle: 25, windBearing: 0 }),
+      Object.freeze({ name: 'Monolith II', x: 710, angle: 210, windBearing: 0 }),
+    ]),
+  }),
 ]);
 
-export function windSpeedForAngle(angle) {
+export function windSpeedForAngle(angle, targetSpeed) {
   const radians = (angle * Math.PI) / 180;
+  if (targetSpeed === 80) {
+    return Math.round(20 + 60 * ((1 - Math.cos(radians)) / 2));
+  }
   return Math.round(20 + 40 * ((1 + Math.cos(radians)) / 2));
 }
 

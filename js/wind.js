@@ -1,6 +1,6 @@
 import { windSpeedForAngle } from './levels.js';
 
-export function drawWind(ctx, time, towers) {
+export function drawWind(ctx, time, towers, targetSpeed) {
   ctx.save();
   for (let i = 0; i < 15; i++) {
     const y = 212 + i * 14 + Math.sin(time * .7 + i * .8) * 6;
@@ -17,7 +17,7 @@ export function drawWind(ctx, time, towers) {
   }
 
   for (const tower of towers) {
-    const speed = windSpeedForAngle(tower.angle);
+    const speed = windSpeedForAngle(tower.angle, targetSpeed);
     const arc = Math.max(.18, speed / 60);
     const radius = 38 + arc * 16;
     const pulse = .5 + Math.sin(time * 2.1 + tower.x) * .12;
