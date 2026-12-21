@@ -80,12 +80,14 @@ export class Game {
   }
 
   start() {
+    if (this.state !== 'menu' && this.state !== 'instructions') return;
     this.stageIndex = 0;
     this.resetStage();
     this.setState('playing');
   }
 
   replayStage() {
+    if (!['complete', 'levelComplete', 'level2locked'].includes(this.state)) return;
     if (this.level === 2) {
       this.resetLevelTwo();
       this.setState('level2');
@@ -96,6 +98,7 @@ export class Game {
   }
 
   restart() {
+    if (!['playing', 'paused', 'level2', 'level2paused', 'level2gameover', 'level2victory'].includes(this.state)) return;
     if (this.level === 2) {
       this.resetLevelTwo();
       this.setState('level2');
@@ -106,24 +109,27 @@ export class Game {
   }
 
   nextStage() {
-    if (this.stageIndex >= LEVEL_ONE_STAGES.length - 1) return;
+    if (this.state !== 'complete' || this.stageIndex >= LEVEL_ONE_STAGES.length - 1) return;
     this.stageIndex += 1;
     this.resetStage();
     this.setState('playing');
   }
 
   showNextLevel() {
+    if (this.state !== 'levelComplete' || this.stageIndex !== LEVEL_ONE_STAGES.length - 1) return;
     this.resetLevelTwo();
     this.setState('level2');
   }
 
   goToMenu() {
+    if (this.state === 'menu') return;
     this.stageIndex = 0;
     this.resetStage();
     this.setState('menu');
   }
 
   showInstructions() {
+    if (this.state !== 'menu') return;
     this.setState('instructions');
   }
 

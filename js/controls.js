@@ -1,24 +1,31 @@
 export function connectControls(game, documentRef, canvas) {
-  documentRef.getElementById('start-button').addEventListener('click', () => game.start());
-  documentRef.getElementById('instruction-play').addEventListener('click', () => game.start());
-  documentRef.getElementById('instructions-button').addEventListener('click', () => game.showInstructions());
-  documentRef.getElementById('instructions-back').addEventListener('click', () => game.goToMenu());
-  documentRef.getElementById('pause-button').addEventListener('click', () => game.pause());
-  documentRef.getElementById('resume-button').addEventListener('click', () => game.resume());
-  documentRef.getElementById('pause-restart').addEventListener('click', () => game.restart());
-  documentRef.getElementById('pause-menu').addEventListener('click', () => game.goToMenu());
-  documentRef.getElementById('complete-replay').addEventListener('click', () => game.replayStage());
-  documentRef.getElementById('complete-menu').addEventListener('click', () => game.goToMenu());
-  documentRef.getElementById('complete-next').addEventListener('click', () => game.nextStage());
-  documentRef.getElementById('level-complete-replay').addEventListener('click', () => game.replayStage());
-  documentRef.getElementById('level-complete-menu').addEventListener('click', () => game.goToMenu());
-  documentRef.getElementById('next-level-button').addEventListener('click', () => game.showNextLevel());
-  documentRef.getElementById('level2locked-replay').addEventListener('click', () => game.replayStage());
-  documentRef.getElementById('level2locked-menu').addEventListener('click', () => game.goToMenu());
-  documentRef.getElementById('level2-gameover-restart').addEventListener('click', () => game.restart());
-  documentRef.getElementById('level2-gameover-menu').addEventListener('click', () => game.goToMenu());
-  documentRef.getElementById('level2-victory-replay').addEventListener('click', () => game.restart());
-  documentRef.getElementById('level2-victory-menu').addEventListener('click', () => game.goToMenu());
+  const bindStateAction = (id, allowedStates, action) => {
+    documentRef.getElementById(id).addEventListener('click', () => {
+      if (!allowedStates.includes(game.state)) return;
+      action();
+    });
+  };
+
+  bindStateAction('start-button', ['menu'], () => game.start());
+  bindStateAction('instruction-play', ['instructions'], () => game.start());
+  bindStateAction('instructions-button', ['menu'], () => game.showInstructions());
+  bindStateAction('instructions-back', ['instructions'], () => game.goToMenu());
+  bindStateAction('pause-button', ['playing', 'level2'], () => game.pause());
+  bindStateAction('resume-button', ['paused', 'level2paused'], () => game.resume());
+  bindStateAction('pause-restart', ['paused', 'level2paused'], () => game.restart());
+  bindStateAction('pause-menu', ['paused', 'level2paused'], () => game.goToMenu());
+  bindStateAction('complete-replay', ['complete'], () => game.replayStage());
+  bindStateAction('complete-menu', ['complete'], () => game.goToMenu());
+  bindStateAction('complete-next', ['complete'], () => game.nextStage());
+  bindStateAction('level-complete-replay', ['levelComplete'], () => game.replayStage());
+  bindStateAction('level-complete-menu', ['levelComplete'], () => game.goToMenu());
+  bindStateAction('next-level-button', ['levelComplete'], () => game.showNextLevel());
+  bindStateAction('level2locked-replay', ['level2locked'], () => game.replayStage());
+  bindStateAction('level2locked-menu', ['level2locked'], () => game.goToMenu());
+  bindStateAction('level2-gameover-restart', ['level2gameover'], () => game.restart());
+  bindStateAction('level2-gameover-menu', ['level2gameover'], () => game.goToMenu());
+  bindStateAction('level2-victory-replay', ['level2victory'], () => game.restart());
+  bindStateAction('level2-victory-menu', ['level2victory'], () => game.goToMenu());
 
   documentRef.querySelectorAll('[data-step]').forEach((button) => {
     button.addEventListener('click', () => game.rotate(Number(button.dataset.step)));
@@ -31,6 +38,7 @@ export function connectControls(game, documentRef, canvas) {
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space') {
       event.preventDefault();
+      if (event.repeat) return;
       if (game.state === 'playing' || game.state === 'level2') game.pause();
       else if (game.state === 'paused') game.resume();
       else if (game.state === 'level2paused') game.resume();
@@ -38,6 +46,8 @@ export function connectControls(game, documentRef, canvas) {
     }
 
     if (event.key.toLowerCase() === 'r') {
+      event.preventDefault();
+      if (event.repeat) return;
       if (game.state === 'playing' || game.state === 'paused' || game.state === 'level2' || game.state === 'level2paused') game.restart();
       return;
     }

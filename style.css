@@ -21,6 +21,7 @@ body {
   margin: 0;
   padding: 18px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   place-items: center;
   background:
     radial-gradient(ellipse at 50% 0%, rgba(114, 93, 66, .18), transparent 55%),
@@ -32,6 +33,7 @@ button { color: inherit; }
 
 .game-shell {
   width: min(1200px, 100%);
+  min-width: 0;
   margin: auto;
 }
 
@@ -265,8 +267,6 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
   .topbar { height: 40px; }
   .topbar-note, .footer-credit { display: none; }
   .brand-name { font-size: 9px; }
-  .game-stage { min-height: 440px; aspect-ratio: 4 / 5; }
-  #game-canvas { object-fit: cover; }
   .menu-card { width: min(430px, 100%); }
   .screen { padding: 17px; }
   .screen-menu { align-items: center; }
@@ -312,6 +312,37 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
   .footer { font-size: 7px; }
 }
 
+@media (min-width: 601px) {
+  .game-stage { max-height: calc(100vh - 126px); }
+}
+
+@media (max-width: 900px) {
+  .level2-wind-panel {
+    position: absolute;
+    top: 78px;
+    right: 8px;
+    grid-template-columns: 58px 72px;
+    width: 138px;
+    min-height: 58px;
+    gap: 5px;
+    padding: 5px 7px;
+    background: rgba(31, 29, 25, .76);
+  }
+  .level2-wind-panel .wind-warning { grid-column: 1 / -1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+}
+
+@media (max-width: 600px) {
+  .game-stage {
+    min-height: min(440px, calc(100vh - 180px));
+    max-height: calc(100vh - 110px);
+    aspect-ratio: 4 / 5;
+  }
+  .screen-instructions, .screen-complete {
+    overflow-y: auto;
+    align-items: safe center;
+  }
+}
+
 @media (max-width: 390px) {
   .brand-name { letter-spacing: .12em; }
   .topbar-level { font-size: 8px; }
@@ -321,6 +352,9 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
   .game-topline { gap: 7px; }
   .target-readout b { font-size: 15px; }
   .stage-label b { max-width: 95px; }
+  .menu-caption { display: none; }
+  .footer { justify-content: center; }
+  .footer > span:first-child { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
