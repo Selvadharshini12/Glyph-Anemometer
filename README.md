@@ -4,6 +4,18 @@ Glyph Anemometer is a browser-based wind-balancing puzzle set in an ancient sand
 
 The game runs locally in a modern browser using VS Code Live Server. It has no package installation, build step, framework, or external runtime dependency.
 
+## Team Members
+
+**Team Leader**
+
+- Selvadharshini S
+
+**Team Members**
+
+1. Dinesh Kumar C
+2. RithviKK M V
+3. Navina T
+
 ## Story and objective
 
 The monolith court's old wind instruments have fallen out of harmony. Restore them by adjusting each tower's rotor until its gauge matches the displayed target. Level 1 introduces the instruments; Level 2 adds changing desert winds and a crystal carried by a tilting beam.
