@@ -8,6 +8,9 @@ const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 620;
 const ROTOR_STEP = 5;
 const ALIGN_DELAY = .65;
+const CRITICAL_CRYSTAL_STABILITY = 25;
+const MIN_VICTORY_STABILITY = 70;
+const VICTORY_HOLD = 1.2;
 
 export class Game {
   constructor(canvas, onStateChange, onUpdate) {
@@ -29,6 +32,7 @@ export class Game {
     this.sceneOffsetY = 0;
     this.stageIndex = 0;
     this.level = 1;
+    this.victoryTime = 0;
     this.windState = createWindState();
     this.crystal = createCrystalState();
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
@@ -70,6 +74,7 @@ export class Game {
     this.selectedIndex = 0;
     this.elapsed = 0;
     this.alignedTime = 0;
+    this.victoryTime = 0;
     this.message = 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
     this.publish();
   }
@@ -113,7 +118,8 @@ export class Game {
   }
 
   goToMenu() {
-    this.level = 1;
+    this.stageIndex = 0;
+    this.resetStage();
     this.setState('menu');
   }
 
@@ -180,32 +186,42 @@ export class Game {
       if (this.level === 2) {
         updateWindState(this.windState, delta);
         updateCrystalState(this.crystal, this.towers, this.windState, delta);
-      }
-      if (this.level === 1 && this.isSolved()) {
-        this.alignedTime += delta;
-        this.message = 'Both gauges are aligned. Hold the harmony…';
-        if (this.alignedTime >= ALIGN_DELAY) {
-          this.setState(this.stage.stage === 3 ? 'levelComplete' : 'complete');
-          this.message = 'The court is in harmony.';
+        if (this.crystal.stability <= CRITICAL_CRYSTAL_STABILITY) {
+          this.message = 'The crystal has lost its balance.';
+          this.setState('level2gameover');
+        } else if (this.inTuneCount === this.towers.length && this.crystal.stability >= MIN_VICTORY_STABILITY) {
+          this.victoryTime += delta;
+          this.message = 'All four gauges align. Hold the crystal steady…';
+          if (this.victoryTime >= VICTORY_HOLD) {
+            this.message = 'The four winds are in harmony.';
+            this.setState('level2victory');
+          }
+        } else {
+          this.victoryTime = 0;
         }
-      } else {
-        this.alignedTime = 0;
-        const inTune = this.inTuneCount;
-        if (this.level === 1) {
-          this.message = inTune
+        if (this.state === 'level2') {
+          if (this.crystal.warning) {
+            this.message = this.crystal.warning;
+          } else if (this.windState.warning) {
+            this.message = this.windState.warning;
+          } else {
+            this.message = `${this.inTuneCount} of ${this.towers.length} gauges aligned. Keep the crystal above ${MIN_VICTORY_STABILITY}% stability.`;
+          }
+        }
+      } else if (this.level === 1) {
+        if (this.isSolved()) {
+          this.alignedTime += delta;
+          this.message = 'Both gauges are aligned. Hold the harmony…';
+          if (this.alignedTime >= ALIGN_DELAY) {
+            this.setState(this.stage.stage === 3 ? 'levelComplete' : 'complete');
+            this.message = 'The court is in harmony.';
+          }
+        } else {
+          this.alignedTime = 0;
+          this.message = this.inTuneCount
             ? `One instrument is in tune. Bring the other to ${this.stage.targetSpeed} knots.`
             : 'Select a tower and tune its rotor to the target.';
-        } else {
-          this.message = inTune
-            ? `${inTune} of ${this.towers.length} instruments aligned. Select another tower to continue.`
-            : 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
         }
-      }
-      if (this.level === 2 && this.windState.warning) {
-        this.message = this.windState.warning;
-      }
-      if (this.level === 2 && this.crystal.warning) {
-        this.message = this.crystal.warning;
       }
     }
     this.draw();
@@ -288,7 +304,12 @@ export class Game {
   }
 
   get inTuneCount() {
-    return this.towers.filter((tower) => windSpeedForAngle(tower.angle, this.stage.targetSpeed) === this.stage.targetSpeed).length;
+    return this.towers.filter((tower) => {
+      const speed = this.level === 2
+        ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
+        : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
+      return speed === this.stage.targetSpeed;
+    }).length;
   }
 
   isSolved() {

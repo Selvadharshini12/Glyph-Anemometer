@@ -27,7 +27,7 @@ export function updateCrystalState(crystal, towers, windState, deltaSeconds) {
     torque += lever * rotorFacing;
   }
 
-  const targetAngle = clamp((torque / towers.length) * gustStrength * .48, -MAX_TILT, MAX_TILT);
+  const targetAngle = clamp((torque / towers.length) * gustStrength * .75, -MAX_TILT, MAX_TILT);
   const delta = Math.min(deltaSeconds, .05);
   crystal.beamAngle += (targetAngle - crystal.beamAngle) * Math.min(1, delta * 2.8);
 

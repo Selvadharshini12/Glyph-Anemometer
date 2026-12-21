@@ -15,6 +15,10 @@ export function connectControls(game, documentRef, canvas) {
   documentRef.getElementById('next-level-button').addEventListener('click', () => game.showNextLevel());
   documentRef.getElementById('level2locked-replay').addEventListener('click', () => game.replayStage());
   documentRef.getElementById('level2locked-menu').addEventListener('click', () => game.goToMenu());
+  documentRef.getElementById('level2-gameover-restart').addEventListener('click', () => game.restart());
+  documentRef.getElementById('level2-gameover-menu').addEventListener('click', () => game.goToMenu());
+  documentRef.getElementById('level2-victory-replay').addEventListener('click', () => game.restart());
+  documentRef.getElementById('level2-victory-menu').addEventListener('click', () => game.goToMenu());
 
   documentRef.querySelectorAll('[data-step]').forEach((button) => {
     button.addEventListener('click', () => game.rotate(Number(button.dataset.step)));

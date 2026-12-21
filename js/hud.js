@@ -1,4 +1,4 @@
-const SCREEN_IDS = ['screen-menu', 'screen-instructions', 'screen-game', 'screen-pause', 'screen-complete', 'screen-level-complete', 'screen-level2locked'];
+const SCREEN_IDS = ['screen-menu', 'screen-instructions', 'screen-game', 'screen-pause', 'screen-complete', 'screen-level-complete', 'screen-level2locked', 'screen-level2-gameover', 'screen-level2-victory'];
 
 export class HUD {
   constructor(documentRef) {
@@ -43,6 +43,8 @@ export class HUD {
       complete: ['screen-complete'],
       levelComplete: ['screen-level-complete'],
       level2locked: ['screen-level2locked'],
+      level2gameover: ['screen-level2-gameover'],
+      level2victory: ['screen-level2-victory'],
     }[state] || ['screen-menu'];
 
     for (const [id, element] of Object.entries(this.screens)) {
