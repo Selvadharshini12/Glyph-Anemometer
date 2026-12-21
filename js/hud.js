@@ -25,6 +25,11 @@ export class HUD {
     this.windDirection = documentRef.getElementById('wind-direction');
     this.windIntensity = documentRef.getElementById('wind-intensity');
     this.windWarning = documentRef.getElementById('wind-warning');
+    this.stabilityValue = documentRef.getElementById('crystal-stability');
+    this.stabilityFill = documentRef.getElementById('crystal-stability-fill');
+    this.stabilityWarning = documentRef.getElementById('crystal-warning');
+    this.stabilityReadout = documentRef.getElementById('stability-readout');
+    this.progressReadout = documentRef.querySelector('.progress-readout');
   }
 
   showScreen(state) {
@@ -66,6 +71,13 @@ export class HUD {
       this.windIntensity.textContent = `${snapshot.windIntensity} · ${snapshot.windPhase}`;
       this.windWarning.textContent = snapshot.windWarning || 'WIND WINDOW STABLE';
       this.windWarning.classList.toggle('is-warning', Boolean(snapshot.windWarning));
+      this.stabilityValue.textContent = `${snapshot.crystalStability}%`;
+      this.stabilityFill.style.width = `${snapshot.crystalStability}%`;
+      this.stabilityFill.classList.toggle('is-critical', snapshot.crystalStability < 35);
+      this.stabilityWarning.textContent = snapshot.crystalWarning || 'CRYSTAL CENTERED';
+      this.stabilityWarning.classList.toggle('is-warning', Boolean(snapshot.crystalWarning));
+      this.stabilityReadout.hidden = false;
+      this.progressReadout.hidden = true;
     } else {
       this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
       this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
@@ -73,6 +85,8 @@ export class HUD {
       this.canvas.setAttribute('aria-label', 'Two sandstone anemometer towers in a desert court');
       this.footerAnemometers.innerHTML = `ANEMOMETERS <i>×</i> 02 <b>·</b> TARGET <strong>${snapshot.targetSpeed} KN</strong>`;
       this.windPanel.hidden = true;
+      this.stabilityReadout.hidden = true;
+      this.progressReadout.hidden = false;
     }
     this.footerTarget.textContent = `${snapshot.targetSpeed} KN`;
     if (snapshot.level === 2) {

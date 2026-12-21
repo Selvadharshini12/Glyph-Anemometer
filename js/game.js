@@ -2,6 +2,7 @@ import { LEVEL_ONE_STAGES, LEVEL_TWO_FOUNDATION, windSpeedForAngle, wrapAngle } 
 import { drawTower } from './anemometer.js';
 import { drawDesert, drawSandErosion } from './effects.js';
 import { drawWind, createWindState, updateWindState, getEffectiveWindSpeed } from './wind.js';
+import { createCrystalState, updateCrystalState, drawCrystalBeam, drawCrystal } from './crystal.js';
 
 const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 620;
@@ -29,6 +30,7 @@ export class Game {
     this.stageIndex = 0;
     this.level = 1;
     this.windState = createWindState();
+    this.crystal = createCrystalState();
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
     this.resizeObserver.observe(canvas);
     this.resizeCanvas();
@@ -63,6 +65,7 @@ export class Game {
     this.level = 2;
     this.stage = LEVEL_TWO_FOUNDATION;
     this.windState = createWindState();
+    this.crystal = createCrystalState();
     this.towers = LEVEL_TWO_FOUNDATION.towers.map((tower) => ({ ...tower }));
     this.selectedIndex = 0;
     this.elapsed = 0;
@@ -176,6 +179,7 @@ export class Game {
       this.elapsed += delta;
       if (this.level === 2) {
         updateWindState(this.windState, delta);
+        updateCrystalState(this.crystal, this.towers, this.windState, delta);
       }
       if (this.level === 1 && this.isSolved()) {
         this.alignedTime += delta;
@@ -200,6 +204,9 @@ export class Game {
       if (this.level === 2 && this.windState.warning) {
         this.message = this.windState.warning;
       }
+      if (this.level === 2 && this.crystal.warning) {
+        this.message = this.crystal.warning;
+      }
     }
     this.draw();
     this.publish();
@@ -219,11 +226,15 @@ export class Game {
     if (this.level === 2) {
       drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed, this.windState);
       drawSandErosion(ctx, this.sceneTime, this.towers, this.windState);
+      drawCrystalBeam(ctx, this.crystal, this.sceneTime);
     } else {
       drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed);
     }
     for (let index = 0; index < this.towers.length; index++) {
       drawTower(ctx, this.towers[index], index, index === this.selectedIndex, this.sceneTime, this.stage.targetSpeed, this.level === 2 ? this.windState : null);
+    }
+    if (this.level === 2) {
+      drawCrystal(ctx, this.crystal, this.sceneTime);
     }
     this.drawCourtLine(ctx);
   }
@@ -267,6 +278,8 @@ export class Game {
       windIntensity: this.level === 2 ? this.windState.intensity : 0,
       windPhase: this.level === 2 ? this.windState.phase : '',
       windWarning: this.level === 2 ? this.windState.warning : '',
+      crystalStability: this.level === 2 ? this.crystal.stability : 0,
+      crystalWarning: this.level === 2 ? this.crystal.warning : '',
     });
   }
 

@@ -82,6 +82,11 @@
               <button class="step-button" type="button" data-step="1" aria-label="Rotate selected rotor clockwise">+</button>
             </div>
             <div class="progress-readout"><div><small>COURT HARMONY</small><b id="progress-label">0 / 2 IN TUNE</b></div><div class="progress-track"><span id="progress-fill"></span></div></div>
+            <div class="stability-readout" id="stability-readout" hidden>
+              <div><small>CRYSTAL STABILITY</small><b id="crystal-stability">100%</b></div>
+              <div class="progress-track"><span id="crystal-stability-fill"></span></div>
+              <small class="stability-warning" id="crystal-warning">CRYSTAL CENTERED</small>
+            </div>
           </div>
           <p class="game-message" id="game-message" aria-live="polite">Select a tower and tune its rotor to the target.</p>
         </section>

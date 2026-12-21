@@ -71,14 +71,23 @@ export function drawWind(ctx, time, towers, targetSpeed, windState) {
     const y = 212 + i * 14 + Math.sin(time * .7 + i * .8) * 6;
     const speed = windState ? 45 + windState.intensity * 4 : 47;
     const travel = (time * speed + i * 113) % 1120;
-    const x = windState?.direction.x < 0 ? 1120 - travel : travel - 80;
+    const directionX = windState ? windState.direction.x : 1;
+    const directionY = windState ? windState.direction.z : 0;
+    const x = directionX < 0 ? 1120 - travel : travel - 80;
     const length = 30 + (i % 4) * 17 + (windState?.intensity || 0) * .7;
     const opacity = windState?.phase === 'GUST' ? .28 : windState ? .16 : .08 + (i % 3) * .035;
     ctx.strokeStyle = `rgba(115, 238, 225, ${opacity})`;
     ctx.lineWidth = i % 4 === 0 ? 2 : 1;
     ctx.beginPath();
     ctx.moveTo(x, y);
-    ctx.bezierCurveTo(x + length * .35, y - 8, x + length * .6, y + 7, x + length, y - 2);
+    ctx.bezierCurveTo(
+      x + directionX * length * .35 + directionY * 8,
+      y + directionY * length * .35 - directionX * 8,
+      x + directionX * length * .6 - directionY * 7,
+      y + directionY * length * .6 + directionX * 7,
+      x + directionX * length,
+      y + directionY * length,
+    );
     ctx.stroke();
   }
 

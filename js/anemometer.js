@@ -1,18 +1,13 @@
 import { windSpeedForAngle } from './levels.js';
 import { getEffectiveWindSpeed } from './wind.js';
 
-function importWindSpeed(tower, targetSpeed, windState) {
-  return getEffectiveWindSpeed(tower, targetSpeed, windState);
-}
-
 export function drawTower(ctx, tower, index, selected, time, targetSpeed, windState) {
   const x = tower.x;
   const baseY = 462;
   const rotorY = 286;
-  const baseSpeed = windSpeedForAngle(tower.angle, targetSpeed);
   const speed = windState
-    ? importWindSpeed(tower, targetSpeed, windState)
-    : baseSpeed;
+    ? getEffectiveWindSpeed(tower, targetSpeed, windState)
+    : windSpeedForAngle(tower.angle, targetSpeed);
 
   ctx.save();
   if (selected) {

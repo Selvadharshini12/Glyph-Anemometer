@@ -217,6 +217,15 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
 .step-button { width: 35px; height: 35px; border: 1px solid rgba(121, 222, 216, .37); background: rgba(121, 222, 216, .06); color: var(--cyan); cursor: pointer; font: 21px 'Segoe UI', Arial, sans-serif; transition: background .18s, transform .18s; }
 .step-button:hover { transform: translateY(-2px); background: rgba(121, 222, 216, .18); }
 .progress-readout { width: 150px; }
+.stability-readout { width: 176px; }
+.stability-readout[hidden] { display: none; }
+.stability-readout > div:first-child { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.stability-readout small { color: var(--dim); font: 8px Consolas, 'Courier New', monospace; letter-spacing: .08em; }
+.stability-readout b { color: var(--cyan); font: 10px Consolas, 'Courier New', monospace; }
+.stability-readout .progress-track span { background: var(--cyan); transition: width .2s ease, background .2s ease; }
+.stability-readout .progress-track span.is-critical { background: #e58b68; box-shadow: 0 0 10px rgba(229, 139, 104, .7); }
+.stability-warning { display: block; min-height: 10px; margin-top: 5px; }
+.stability-warning.is-warning { color: var(--gold-bright); }
 .progress-readout b { color: var(--gold-bright); font-size: 9px; }
 .progress-track { height: 3px; margin-top: 9px; overflow: hidden; background: rgba(255, 255, 255, .12); }
 .progress-track span { display: block; width: 0; height: 100%; background: var(--cyan); box-shadow: 0 0 10px var(--cyan); transition: width .3s ease; }
@@ -286,6 +295,7 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
   .adjust-controls { gap: 5px; }
   .step-button { width: 30px; height: 30px; }
   .progress-readout { display: none; }
+  .stability-readout { width: 100%; }
   .game-message { bottom: 108px; max-width: 88%; font-size: 9px; }
   .footer { font-size: 7px; }
 }
