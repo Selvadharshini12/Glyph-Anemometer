@@ -1,7 +1,7 @@
 import { LEVEL_ONE_STAGES, LEVEL_TWO_FOUNDATION, windSpeedForAngle, wrapAngle } from './levels.js';
 import { drawTower } from './anemometer.js';
-import { drawWind } from './wind.js';
-import { drawDesert } from './effects.js';
+import { drawDesert, drawSandErosion } from './effects.js';
+import { drawWind, createWindState, updateWindState, getEffectiveWindSpeed } from './wind.js';
 
 const SCENE_WIDTH = 1000;
 const SCENE_HEIGHT = 620;
@@ -28,6 +28,7 @@ export class Game {
     this.sceneOffsetY = 0;
     this.stageIndex = 0;
     this.level = 1;
+    this.windState = createWindState();
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
     this.resizeObserver.observe(canvas);
     this.resizeCanvas();
@@ -61,6 +62,7 @@ export class Game {
   resetLevelTwo() {
     this.level = 2;
     this.stage = LEVEL_TWO_FOUNDATION;
+    this.windState = createWindState();
     this.towers = LEVEL_TWO_FOUNDATION.towers.map((tower) => ({ ...tower }));
     this.selectedIndex = 0;
     this.elapsed = 0;
@@ -146,7 +148,10 @@ export class Game {
     if (this.state !== 'playing' && this.state !== 'level2') return;
     const tower = this.selectedTower;
     tower.angle = wrapAngle(tower.angle + ROTOR_STEP * direction);
-    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${windSpeedForAngle(tower.angle, this.stage.targetSpeed)} knots.`;
+    const reading = this.level === 2
+      ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
+      : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
+    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${reading} knots.`;
     this.alignedTime = 0;
     this.publish();
   }
@@ -169,6 +174,9 @@ export class Game {
     this.sceneTime += delta;
     if (this.state === 'playing' || this.state === 'level2') {
       this.elapsed += delta;
+      if (this.level === 2) {
+        updateWindState(this.windState, delta);
+      }
       if (this.level === 1 && this.isSolved()) {
         this.alignedTime += delta;
         this.message = 'Both gauges are aligned. Hold the harmony…';
@@ -189,6 +197,9 @@ export class Game {
             : 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
         }
       }
+      if (this.level === 2 && this.windState.warning) {
+        this.message = this.windState.warning;
+      }
     }
     this.draw();
     this.publish();
@@ -205,9 +216,14 @@ export class Game {
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(this.sceneScale, 0, 0, this.sceneScale, this.sceneOffsetX, this.sceneOffsetY);
     drawDesert(ctx, this.sceneTime);
-    drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed);
+    if (this.level === 2) {
+      drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed, this.windState);
+      drawSandErosion(ctx, this.sceneTime, this.towers, this.windState);
+    } else {
+      drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed);
+    }
     for (let index = 0; index < this.towers.length; index++) {
-      drawTower(ctx, this.towers[index], index, index === this.selectedIndex, this.sceneTime, this.stage.targetSpeed);
+      drawTower(ctx, this.towers[index], index, index === this.selectedIndex, this.sceneTime, this.stage.targetSpeed, this.level === 2 ? this.windState : null);
     }
     this.drawCourtLine(ctx);
   }
@@ -247,6 +263,10 @@ export class Game {
       stageNumber: this.level === 2 ? 2 : this.stage.stage,
       stageTitle: this.level === 2 ? this.stage.title : this.stage.title,
       level: this.level,
+      windDirection: this.level === 2 ? this.windState.direction.name : '',
+      windIntensity: this.level === 2 ? this.windState.intensity : 0,
+      windPhase: this.level === 2 ? this.windState.phase : '',
+      windWarning: this.level === 2 ? this.windState.warning : '',
     });
   }
 

@@ -52,6 +52,30 @@ export function drawDesert(ctx, time) {
   }
 }
 
+export function drawSandErosion(ctx, time, towers, windState) {
+  if (!windState) return;
+  const strong = windState.phase === 'GUST';
+  ctx.save();
+  for (const tower of towers) {
+    const x = tower.x;
+    ctx.fillStyle = strong ? 'rgba(91, 58, 31, .24)' : 'rgba(118, 78, 43, .13)';
+    ctx.beginPath();
+    ctx.ellipse(x - 6, 463, 58 + windState.intensity * 1.2, 8 + (strong ? 5 : 2), -.02, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.strokeStyle = strong ? 'rgba(255, 219, 163, .38)' : 'rgba(255, 219, 163, .18)';
+    ctx.lineWidth = strong ? 1.8 : 1;
+    for (let i = 0; i < (strong ? 7 : 4); i++) {
+      const drift = ((time * (30 + windState.intensity * 2) + i * 17) % 70) - 35;
+      ctx.beginPath();
+      ctx.moveTo(x - 44 + drift, 454 - i * 2);
+      ctx.quadraticCurveTo(x - 10 + drift * .25, 446 - i * 3, x + 28 + drift * .55, 452 - i * 2);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+
 function drawRidge(ctx, color, baseline, amplitude, frequency, phase) {
   ctx.fillStyle = color;
   ctx.beginPath();

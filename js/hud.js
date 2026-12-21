@@ -21,6 +21,10 @@ export class HUD {
     this.menuStage = documentRef.querySelector('.menu-foot span:last-child');
     this.canvas = documentRef.getElementById('game-canvas');
     this.footerAnemometers = documentRef.querySelector('.footer span:nth-child(2)');
+    this.windPanel = documentRef.getElementById('level2-wind-panel');
+    this.windDirection = documentRef.getElementById('wind-direction');
+    this.windIntensity = documentRef.getElementById('wind-intensity');
+    this.windWarning = documentRef.getElementById('wind-warning');
   }
 
   showScreen(state) {
@@ -57,12 +61,18 @@ export class HUD {
       this.stageSubtitle.textContent = 'LEVEL II · FOUNDATION';
       this.canvas.setAttribute('aria-label', 'Four sandstone anemometer towers in the interconnected court');
       this.footerAnemometers.innerHTML = 'ANEMOMETERS <i>×</i> 04 <b>·</b> TARGET <strong>60 KN</strong>';
+      this.windPanel.hidden = false;
+      this.windDirection.textContent = snapshot.windDirection;
+      this.windIntensity.textContent = `${snapshot.windIntensity} · ${snapshot.windPhase}`;
+      this.windWarning.textContent = snapshot.windWarning || 'WIND WINDOW STABLE';
+      this.windWarning.classList.toggle('is-warning', Boolean(snapshot.windWarning));
     } else {
       this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
       this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
       this.stageSubtitle.textContent = `LEVEL I · STAGE ${snapshot.stageNumber}`;
       this.canvas.setAttribute('aria-label', 'Two sandstone anemometer towers in a desert court');
       this.footerAnemometers.innerHTML = `ANEMOMETERS <i>×</i> 02 <b>·</b> TARGET <strong>${snapshot.targetSpeed} KN</strong>`;
+      this.windPanel.hidden = true;
     }
     this.footerTarget.textContent = `${snapshot.targetSpeed} KN`;
     if (snapshot.level === 2) {

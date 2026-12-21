@@ -19,6 +19,7 @@ The instructions screen and pause overlay repeat the controls in-game.
 Level 2 uses the existing sandstone court with four independent anemometer towers. Click a tower or use **Up / Down Arrow** to select it, then use **Left / Right Arrow** or the − / + controls to adjust the rotor. The HUD shows each selected tower, its angle, target reading, timer, and alignment count.
 
 The Level 2 foundation does not yet include crystal physics, active desert wind hazards, winning conditions, or the crystal stability meter.
+Level 2 also includes bounded animated wind cycles: changing compass directions, calm/build/warning/gust/settling phases, gust-adjusted tower readings, and sand erosion effects. Crystal physics remains outside this milestone.
 
 ## Run locally
 
