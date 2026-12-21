@@ -1,4 +1,4 @@
-import { FIRST_STAGE, windSpeedForAngle, wrapAngle } from './levels.js';
+import { LEVEL_ONE_STAGES, windSpeedForAngle, wrapAngle } from './levels.js';
 import { drawTower } from './anemometer.js';
 import { drawWind } from './wind.js';
 import { drawDesert } from './effects.js';
@@ -26,6 +26,7 @@ export class Game {
     this.sceneScale = 1;
     this.sceneOffsetX = 0;
     this.sceneOffsetY = 0;
+    this.stageIndex = 0;
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
     this.resizeObserver.observe(canvas);
     this.resizeCanvas();
@@ -46,8 +47,8 @@ export class Game {
   }
 
   resetStage() {
-    this.stage = FIRST_STAGE;
-    this.towers = FIRST_STAGE.towers.map((tower) => ({ ...tower }));
+    this.stage = LEVEL_ONE_STAGES[this.stageIndex];
+    this.towers = this.stage.towers.map((tower) => ({ ...tower }));
     this.selectedIndex = 0;
     this.elapsed = 0;
     this.alignedTime = 0;
@@ -56,11 +57,24 @@ export class Game {
   }
 
   start() {
+    this.stageIndex = 0;
+    this.resetStage();
+    this.setState('playing');
+  }
+
+  replayStage() {
     this.resetStage();
     this.setState('playing');
   }
 
   restart() {
+    this.resetStage();
+    this.setState('playing');
+  }
+
+  nextStage() {
+    if (this.stageIndex >= LEVEL_ONE_STAGES.length - 1) return;
+    this.stageIndex += 1;
     this.resetStage();
     this.setState('playing');
   }
@@ -135,7 +149,7 @@ export class Game {
         this.alignedTime = 0;
         const inTune = this.inTuneCount;
         this.message = inTune
-          ? 'One instrument is in tune. Bring the other to 40 knots.'
+          ? `One instrument is in tune. Bring the other to ${this.stage.targetSpeed} knots.`
           : 'Select a tower and tune its rotor to the target.';
       }
     }
@@ -188,6 +202,8 @@ export class Game {
       inTune: this.inTuneCount,
       total: this.towers.length,
       message: this.message,
+      stageNumber: this.stage.stage,
+      stageTitle: this.stage.title,
     });
   }
 

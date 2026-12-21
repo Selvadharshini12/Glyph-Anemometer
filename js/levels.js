@@ -1,13 +1,25 @@
-export const FIRST_STAGE = Object.freeze({
-  level: 1,
-  stage: 1,
-  title: 'The First Measure',
-  targetSpeed: 40,
-  towers: [
-    { name: 'Monolith I', x: 290, angle: 25, windBearing: 0 },
-    { name: 'Monolith II', x: 710, angle: 210, windBearing: 0 },
-  ],
-});
+export const LEVEL_ONE_STAGES = Object.freeze([
+  Object.freeze({
+    level: 1,
+    stage: 1,
+    title: 'The First Measure',
+    targetSpeed: 40,
+    towers: Object.freeze([
+      Object.freeze({ name: 'Monolith I', x: 290, angle: 25, windBearing: 0 }),
+      Object.freeze({ name: 'Monolith II', x: 710, angle: 210, windBearing: 0 }),
+    ]),
+  }),
+  Object.freeze({
+    level: 1,
+    stage: 2,
+    title: 'The Higher Measure',
+    targetSpeed: 60,
+    towers: Object.freeze([
+      Object.freeze({ name: 'Monolith I', x: 290, angle: 25, windBearing: 0 }),
+      Object.freeze({ name: 'Monolith II', x: 710, angle: 210, windBearing: 0 }),
+    ]),
+  }),
+]);
 
 export function windSpeedForAngle(angle) {
   const radians = (angle * Math.PI) / 180;

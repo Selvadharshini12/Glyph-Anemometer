@@ -2,9 +2,9 @@
 
 Glyph Anemometer is a small, atmospheric wind-balancing puzzle built with HTML5 Canvas, CSS, and vanilla JavaScript modules. It is designed to run locally with the VS Code Live Server extension; it needs no package install or build step.
 
-## Stage 1: The First Measure
+## Level 1: The First and Higher Measures
 
-The first stage introduces the two sandstone anemometers. Adjust each rotor until both wind-speed gauges read the target of **40 knots**.
+The first level introduces the two sandstone anemometers across three-stage progression. Stage 1 targets **40 knots**; Stage 2 targets **60 knots**.
 
 - Use **Left / Right Arrow** to rotate the selected rotor by 5 degrees.
 - Use **Up / Down Arrow** to select a tower.
@@ -44,7 +44,7 @@ Glyph Anemometer/
     └── wind.js
 ```
 
-Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. Later stages and their crystal/hazard systems are intentionally not included yet.
+Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. Level 1 Stages 1 and 2 are implemented; Stage 3 and the crystal/hazard systems are intentionally not included yet.
 
 ## Git
 
@@ -55,4 +55,4 @@ git add .gitignore index.html style.css README.md js assets
 git commit -m "Build the first playable wind-balancing stage" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
 ```
 
-The initial game is intentionally limited to Level 1, Stage 1. Add later stages in separate, tested commits after this checkpoint.
+Stage 2 extends Level 1 from the 40-knot target to the 60-knot target. Stage 3 and later features should be added in separate, tested checkpoints.

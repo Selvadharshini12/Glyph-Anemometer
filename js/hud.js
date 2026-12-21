@@ -10,6 +10,15 @@ export class HUD {
     this.progressLabel = documentRef.getElementById('progress-label');
     this.progressFill = documentRef.getElementById('progress-fill');
     this.message = documentRef.getElementById('game-message');
+    this.stageIndex = documentRef.querySelector('.stage-index');
+    this.stageTitle = documentRef.querySelector('.stage-label b');
+    this.stageSubtitle = documentRef.querySelector('.stage-label small');
+    this.footerTarget = documentRef.querySelector('.footer strong');
+    this.completeEyebrow = documentRef.querySelector('.completion-card .eyebrow');
+    this.completeCopy = documentRef.querySelector('.completion-card .screen-copy');
+    this.completeReplay = documentRef.getElementById('complete-replay');
+    this.completeNext = documentRef.getElementById('complete-next');
+    this.menuStage = documentRef.querySelector('.menu-foot span:last-child');
   }
 
   showScreen(state) {
@@ -34,6 +43,15 @@ export class HUD {
     this.progressLabel.textContent = `${snapshot.inTune} / ${snapshot.total} IN TUNE`;
     this.progressFill.style.width = `${(snapshot.inTune / snapshot.total) * 100}%`;
     this.message.textContent = snapshot.message;
+    this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
+    this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
+    this.stageSubtitle.textContent = `LEVEL I · STAGE ${snapshot.stageNumber}`;
+    this.footerTarget.textContent = `${snapshot.targetSpeed} KN`;
+    this.menuStage.textContent = `STAGE ${String(snapshot.stageNumber).padStart(2, '0')}`;
+    this.completeEyebrow.lastChild.textContent = ' THE COURT IS IN HARMONY';
+    this.completeCopy.innerHTML = `Both instruments sing at <b>${snapshot.targetSpeed} knots</b>.<br>Stage ${snapshot.stageNumber} is complete.`;
+    this.completeReplay.textContent = `Replay stage ${snapshot.stageNumber}`;
+    this.completeNext.hidden = snapshot.stageNumber >= 2;
   }
 }
 
