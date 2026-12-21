@@ -1,33 +1,72 @@
 # Glyph Anemometer
 
-Glyph Anemometer is a small, atmospheric wind-balancing puzzle built with HTML5 Canvas, CSS, and vanilla JavaScript modules. It is designed to run locally with the VS Code Live Server extension; it needs no package install or build step.
+Glyph Anemometer is a browser-based wind-balancing puzzle set in an ancient sandstone monolith court. Adjust interconnected anemometer rotors, bring their wind-speed gauges into harmony, and keep a fragile crystal balanced as desert gusts shift the readings.
 
-## Level 1: The First and Higher Measures
+The game runs locally in a modern browser using VS Code Live Server. It has no package installation, build step, framework, or external runtime dependency.
 
-The first level introduces the two sandstone anemometers across three-stage progression. Stage 1 targets **40 knots**, Stage 2 targets **60 knots**, and Stage 3 targets **80 knots**.
+## Story and objective
 
-- Use **Left / Right Arrow** to rotate the selected rotor by 5 degrees.
-- Use **Up / Down Arrow** to select a tower.
-- Click a tower to select it, or use the **− / +** controls.
-- Press **Space** to pause or resume.
-- Press **R** to restart the current stage.
+The monolith court's old wind instruments have fallen out of harmony. Restore them by adjusting each tower's rotor until its gauge matches the displayed target. Level 1 introduces the instruments; Level 2 adds changing desert winds and a crystal carried by a tilting beam.
 
-The instructions screen and pause overlay repeat the controls in-game.
+## Technologies
 
-## Level 2 Foundation
+- HTML5 and CSS3
+- Vanilla JavaScript ES modules
+- HTML5 Canvas 2D API
+- `requestAnimationFrame` for the animation loop
+- `ResizeObserver` for resizing the canvas with the game area
 
-Level 2 uses the existing sandstone court with four independent anemometer towers. Click a tower or use **Up / Down Arrow** to select it, then use **Left / Right Arrow** or the − / + controls to adjust the rotor. The HUD shows each selected tower, its angle, target reading, timer, and alignment count.
+## Features
 
-Level 2 includes bounded animated wind cycles: changing compass directions, calm/build/warning/gust/settling phases, gust-adjusted tower readings, and sand erosion effects. The crystal payload now rides on a wind-driven tilting beam; rotor adjustments affect its balance, and the HUD reports its stability and drift warnings. Crystal failure conditions and Level 2 completion are not part of this milestone.
+- Animated sandstone desert court, bronze rotors, wind effects, and crystal
+- Canvas-rendered towers, gauges, wind streaks, erosion, and crystal beam
+- Independent rotor controls and target feedback
+- Responsive game layout and HUD
+- Main menu, instructions, pause, replay, restart, and level transitions
+- Level 2 crystal failure and victory screens
 
-## Run locally
+## Level 1: Three measures
 
-1. Open this folder in VS Code.
-2. Install or enable the **Live Server** extension if needed.
-3. Right-click `index.html` and choose **Open with Live Server**.
-4. Choose **Enter the court** (or open **How to play**) to begin.
+Level 1 has two interconnected towers and three stages:
 
-The game uses ES modules, so open it through a local server rather than directly as a `file://` page.
+| Stage | Target wind speed |
+| --- | ---: |
+| 1 - The First Measure | 40 knots |
+| 2 - The Higher Measure | 60 knots |
+| 3 - The Highest Measure | 80 knots |
+
+Adjust both rotors until both gauges match the target. Complete all three stages to unlock Level 2.
+
+## Level 2: The Interconnected Court
+
+Level 2 has four independently adjustable towers and four wind-speed gauges. Its active desert wind cycles through calm, warning, gust, and settling phases, with changing directions, warning messages, and wind effects on the readings.
+
+A crystal sits on a tilting beam. Wind forces move the beam and crystal; monitor the stability meter and keep the crystal balanced while tuning all four gauges to the 60-knot target.
+
+- **Game over:** crystal stability reaches 25% or lower.
+- **Victory:** all four gauges match the target while crystal stability is at least 70% for 1.2 seconds.
+
+## Controls
+
+| Input | Action |
+| --- | --- |
+| Left / Right Arrow | Rotate the selected rotor by 5 degrees |
+| Up / Down Arrow | Select the next / previous tower |
+| Space | Pause or resume |
+| R | Restart the current trial during play or pause |
+| Click a tower | Select that tower |
+| − / + buttons | Rotate the selected rotor |
+
+Use the on-screen buttons to start, view instructions, continue to the next stage or level, replay, restart, resume, or return to the main menu.
+
+## Run with VS Code Live Server
+
+1. Open the project folder in VS Code.
+2. Install or enable the **Live Server** extension if it is not already available.
+3. Open `index.html`, then choose **Open with Live Server**.
+4. In the browser, choose **Enter the court** or **How to play**.
+
+Serve the project over HTTP so the browser can load the JavaScript ES modules; opening `index.html` directly as a `file://` URL is not the supported run method.
 
 ## Project structure
 
@@ -38,10 +77,13 @@ Glyph Anemometer/
 ├── README.md
 ├── assets/
 │   ├── images/
+│   │   └── .gitkeep
 │   └── sounds/
+│       └── .gitkeep
 └── js/
     ├── anemometer.js
     ├── controls.js
+    ├── crystal.js
     ├── effects.js
     ├── game.js
     ├── hud.js
@@ -50,15 +92,15 @@ Glyph Anemometer/
     └── wind.js
 ```
 
-Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. All three Level 1 stages and the Level 2 four-tower foundation are implemented; crystal physics and active wind hazards are intentionally not included yet.
+The asset folders are placeholders; the current visuals are drawn with Canvas and CSS. JavaScript modules divide the game loop and state, levels, tower rendering, wind, crystal, effects, HUD, and controls.
 
-## Git
+## Testing
 
-This project has its own repository, separate from the surrounding user folder. Once you have tested this stage, make its first checkpoint from this folder:
+The final development check included:
 
-```powershell
-git add .gitignore index.html style.css README.md js assets
-git commit -m "Build the first playable wind-balancing stage" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
-```
-
-Stage 2 extends Level 1 from the 40-knot target to the 60-knot target. Stage 3 and later features should be added in separate, tested checkpoints.
+- JavaScript syntax validation with `node --check` for every file in `js/`
+- `git diff --check`
+- Browser checks of all three Level 1 targets and their progression, Level 2 tower controls and wind phases, crystal balancing and stability, failure/restart, and victory/Play Again
+- Pause, resume, restart, replay, main-menu, and level-transition checks
+- Responsive layout and canvas-resize checks from 320x500 through 1440x900; the tested viewports had no horizontal or vertical page overflow
+- Verification that the HTML, stylesheet, module imports, and referenced local files resolve; no external runtime dependencies or media assets are required
