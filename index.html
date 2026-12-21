@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#201d19">
+    <meta name="description" content="Tune the ancient wind instruments and equalize the monolith gauges.">
+    <title>Glyph Anemometer</title>
+    <link rel="stylesheet" href="style.css">
+  </head>
+  <body>
+    <main class="game-shell">
+      <header class="topbar">
+        <a class="brand" href="#" aria-label="Glyph Anemometer home">
+          <span class="brand-mark" aria-hidden="true">✦</span>
+          <span class="brand-name">GLYPH <b>ANEMOMETER</b></span>
+        </a>
+        <div class="topbar-note"><span class="live-dot"></span> THE MONOLITH COURT</div>
+        <div class="topbar-level">FIELD NOTE <span>01 / 03</span></div>
+      </header>
+
+      <section class="game-stage" aria-label="Glyph Anemometer game">
+        <canvas id="game-canvas" width="1000" height="620" aria-label="Two sandstone anemometer towers in a desert court">
+          Your browser does not support the HTML canvas element.
+        </canvas>
+
+        <div class="stage-wash" aria-hidden="true"></div>
+
+        <section class="screen screen-menu" id="screen-menu" aria-labelledby="menu-title">
+          <div class="menu-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> A WIND-BALANCING PUZZLE</p>
+            <h1 id="menu-title">Glyph<br><em>Anemometer</em></h1>
+            <p class="screen-copy">The old instruments have fallen out of harmony.<br>Listen to the wind. Set the court in balance.</p>
+            <div class="menu-actions">
+              <button class="button button-primary" id="start-button" type="button">Enter the court <span aria-hidden="true">↗</span></button>
+              <button class="button button-quiet" id="instructions-button" type="button">How to play</button>
+            </div>
+            <div class="menu-foot"><span>LEVEL I · THE FIRST MEASURE</span><span>STAGE 01</span></div>
+          </div>
+          <div class="menu-caption">AN ANCIENT MACHINE, STILL BREATHING</div>
+        </section>
+
+        <section class="screen screen-instructions" id="screen-instructions" aria-labelledby="instructions-title" hidden>
+          <div class="info-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> FIELD GUIDE · 01</p>
+            <h2 id="instructions-title">Read the wind</h2>
+            <p class="screen-copy">Each rotor changes the wind speed measured by its tower. Tune both readings to the golden target to restore the court.</p>
+            <div class="guide-grid">
+              <div class="guide-item"><span class="guide-icon">← →</span><div><b>Turn the rotor</b><small>Adjust the selected tower by 5°.</small></div></div>
+              <div class="guide-item"><span class="guide-icon">↑ ↓</span><div><b>Choose a tower</b><small>Move between the two instruments.</small></div></div>
+              <div class="guide-item"><span class="guide-icon">CLICK</span><div><b>Select &amp; adjust</b><small>Click a tower or use the controls below.</small></div></div>
+              <div class="guide-item"><span class="guide-icon">SPACE</span><div><b>Pause the trial</b><small>R restarts the current stage.</small></div></div>
+            </div>
+            <div class="info-actions">
+              <button class="button button-quiet" id="instructions-back" type="button">Back</button>
+              <button class="button button-primary" id="instruction-play" type="button">Begin stage 1 <span aria-hidden="true">↗</span></button>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen screen-game" id="screen-game" aria-label="Stage 1 controls" hidden>
+          <div class="game-topline">
+            <div class="stage-label"><span class="stage-index">01</span><span><b>THE FIRST MEASURE</b><small>LEVEL I · STAGE 1</small></span></div>
+            <div class="target-readout"><small>TARGET WIND SPEED</small><b><span id="target-speed">40</span><i> kn</i></b></div>
+            <div class="timer-readout"><small>TRIAL TIME</small><b id="timer-value">00:00</b></div>
+            <button class="icon-button" id="pause-button" type="button" aria-label="Pause game" title="Pause (Space)">Ⅱ</button>
+          </div>
+          <div class="game-bottomline">
+            <div class="selection-readout">
+              <span class="selection-dot"></span>
+              <span><small>SELECTED INSTRUMENT</small><b id="selected-tower">MONOLITH I</b></span>
+              <span class="angle-value"><small>ROTOR</small><b id="rotor-angle">025°</b></span>
+            </div>
+            <div class="adjust-controls" aria-label="Rotor adjustment">
+              <button class="step-button" type="button" data-step="-1" aria-label="Rotate selected rotor anticlockwise">−</button>
+              <span>ROTATE<br><small>5° / STEP</small></span>
+              <button class="step-button" type="button" data-step="1" aria-label="Rotate selected rotor clockwise">+</button>
+            </div>
+            <div class="progress-readout"><div><small>COURT HARMONY</small><b id="progress-label">0 / 2 IN TUNE</b></div><div class="progress-track"><span id="progress-fill"></span></div></div>
+          </div>
+          <p class="game-message" id="game-message" aria-live="polite">Select a tower and tune its rotor to the target.</p>
+        </section>
+
+        <section class="screen screen-pause" id="screen-pause" aria-labelledby="pause-title" hidden>
+          <div class="modal-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> THE WIND HOLDS</p>
+            <h2 id="pause-title">Paused</h2>
+            <p class="screen-copy">Take a moment. The instruments will wait.</p>
+            <div class="modal-actions">
+              <button class="button button-primary" id="resume-button" type="button">Resume <span aria-hidden="true">↗</span></button>
+              <button class="button button-quiet" id="pause-restart" type="button">Restart stage</button>
+              <button class="button button-quiet" id="pause-menu" type="button">Main menu</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="screen screen-complete" id="screen-complete" aria-labelledby="complete-title" hidden>
+          <div class="modal-card completion-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> THE COURT IS IN HARMONY</p>
+            <h2 id="complete-title">A fine<br><em>beginning.</em></h2>
+            <p class="screen-copy">Both instruments sing at <b>40 knots</b>.<br>Stage 1 is complete.</p>
+            <div class="completion-seal" aria-hidden="true">✦</div>
+            <div class="modal-actions">
+              <button class="button button-primary" id="complete-replay" type="button">Replay stage 1 <span aria-hidden="true">↗</span></button>
+              <button class="button button-quiet" id="complete-menu" type="button">Main menu</button>
+            </div>
+            <p class="next-stage-note">MORE OF THE COURT AWAITS IN THE NEXT FIELD NOTE</p>
+          </div>
+        </section>
+      </section>
+
+      <footer class="footer">
+        <span>FIELD JOURNAL <b>·</b> WIND STUDY Nº 01</span>
+        <span>ANEMOMETERS <i>×</i> 02 <b>·</b> TARGET <strong>40 KN</strong></span>
+        <span class="footer-credit">THE SAND REMEMBERS</span>
+      </footer>
+    </main>
+    <script type="module" src="js/main.js"></script>
+  </body>
+</html>

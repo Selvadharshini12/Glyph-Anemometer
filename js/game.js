@@ -1,0 +1,205 @@
+import { FIRST_STAGE, windSpeedForAngle, wrapAngle } from './levels.js';
+import { drawTower } from './anemometer.js';
+import { drawWind } from './wind.js';
+import { drawDesert } from './effects.js';
+
+const SCENE_WIDTH = 1000;
+const SCENE_HEIGHT = 620;
+const ROTOR_STEP = 5;
+const ALIGN_DELAY = .65;
+
+export class Game {
+  constructor(canvas, onStateChange, onUpdate) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    if (!this.ctx) throw new Error('Canvas 2D rendering is not available in this browser.');
+
+    this.onStateChange = onStateChange;
+    this.onUpdate = onUpdate;
+    this.state = 'menu';
+    this.towers = [];
+    this.selectedIndex = 0;
+    this.elapsed = 0;
+    this.sceneTime = 0;
+    this.alignedTime = 0;
+    this.message = 'Select a tower and tune its rotor to the target.';
+    this.sceneScale = 1;
+    this.sceneOffsetX = 0;
+    this.sceneOffsetY = 0;
+    this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
+    this.resizeObserver.observe(canvas);
+    this.resizeCanvas();
+    this.resetStage();
+    this.onStateChange(this.state);
+    this.publish();
+  }
+
+  resizeCanvas() {
+    const bounds = this.canvas.getBoundingClientRect();
+    if (!bounds.width || !bounds.height) return;
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    this.canvas.width = Math.round(bounds.width * pixelRatio);
+    this.canvas.height = Math.round(bounds.height * pixelRatio);
+    this.sceneScale = Math.min(this.canvas.width / SCENE_WIDTH, this.canvas.height / SCENE_HEIGHT);
+    this.sceneOffsetX = (this.canvas.width - SCENE_WIDTH * this.sceneScale) / 2;
+    this.sceneOffsetY = (this.canvas.height - SCENE_HEIGHT * this.sceneScale) / 2;
+  }
+
+  resetStage() {
+    this.stage = FIRST_STAGE;
+    this.towers = FIRST_STAGE.towers.map((tower) => ({ ...tower }));
+    this.selectedIndex = 0;
+    this.elapsed = 0;
+    this.alignedTime = 0;
+    this.message = 'Select a tower and tune its rotor to the target.';
+    this.publish();
+  }
+
+  start() {
+    this.resetStage();
+    this.setState('playing');
+  }
+
+  restart() {
+    this.resetStage();
+    this.setState('playing');
+  }
+
+  goToMenu() {
+    this.setState('menu');
+  }
+
+  showInstructions() {
+    this.setState('instructions');
+  }
+
+  pause() {
+    if (this.state === 'playing') this.setState('paused');
+  }
+
+  resume() {
+    if (this.state === 'paused') this.setState('playing');
+  }
+
+  setState(state) {
+    this.state = state;
+    this.onStateChange(state);
+    this.publish();
+  }
+
+  select(index) {
+    this.selectedIndex = (index + this.towers.length) % this.towers.length;
+    this.message = `Adjust ${this.selectedTower.name} until its gauge reaches ${this.stage.targetSpeed} knots.`;
+    this.publish();
+  }
+
+  selectNext(direction) {
+    this.select(this.selectedIndex + direction);
+  }
+
+  rotate(direction) {
+    if (this.state !== 'playing') return;
+    const tower = this.selectedTower;
+    tower.angle = wrapAngle(tower.angle + ROTOR_STEP * direction);
+    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${windSpeedForAngle(tower.angle)} knots.`;
+    this.alignedTime = 0;
+    this.publish();
+  }
+
+  selectAtCanvasPoint(clientX, clientY) {
+    if (this.state !== 'playing') return;
+    const bounds = this.canvas.getBoundingClientRect();
+    const pixelRatio = this.canvas.width / bounds.width;
+    const sceneX = ((clientX - bounds.left) * pixelRatio - this.sceneOffsetX) / this.sceneScale;
+    const sceneY = ((clientY - bounds.top) * pixelRatio - this.sceneOffsetY) / this.sceneScale;
+    if (sceneY < 190 || sceneY > 475) return;
+    const nearest = this.towers.reduce((choice, tower, index) => {
+      return Math.abs(sceneX - tower.x) < Math.abs(sceneX - this.towers[choice].x) ? index : choice;
+    }, 0);
+    if (Math.abs(sceneX - this.towers[nearest].x) < 120) this.select(nearest);
+  }
+
+  frame(deltaSeconds) {
+    const delta = Math.min(deltaSeconds, .05);
+    this.sceneTime += delta;
+    if (this.state === 'playing') {
+      this.elapsed += delta;
+      if (this.isSolved()) {
+        this.alignedTime += delta;
+        this.message = 'Both gauges are aligned. Hold the harmony…';
+        if (this.alignedTime >= ALIGN_DELAY) {
+          this.setState('complete');
+          this.message = 'The court is in harmony.';
+        }
+      } else {
+        this.alignedTime = 0;
+        const inTune = this.inTuneCount;
+        this.message = inTune
+          ? 'One instrument is in tune. Bring the other to 40 knots.'
+          : 'Select a tower and tune its rotor to the target.';
+      }
+    }
+    this.draw();
+    this.publish();
+  }
+
+  draw() {
+    const ctx = this.ctx;
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
+    const backdrop = ctx.createLinearGradient(0, 0, 0, this.canvas.height);
+    backdrop.addColorStop(0, '#d9af71');
+    backdrop.addColorStop(1, '#a66f3d');
+    ctx.fillStyle = backdrop;
+    ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+    ctx.setTransform(this.sceneScale, 0, 0, this.sceneScale, this.sceneOffsetX, this.sceneOffsetY);
+    drawDesert(ctx, this.sceneTime);
+    drawWind(ctx, this.sceneTime, this.towers);
+    for (let index = 0; index < this.towers.length; index++) {
+      drawTower(ctx, this.towers[index], index, index === this.selectedIndex, this.sceneTime);
+    }
+    this.drawCourtLine(ctx);
+  }
+
+  drawCourtLine(ctx) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(241, 202, 140, .3)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 8]);
+    ctx.beginPath();
+    ctx.moveTo(350, 459);
+    ctx.lineTo(650, 459);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = 'rgba(247, 215, 164, .6)';
+    ctx.beginPath();
+    ctx.arc(500, 459, 3, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  publish() {
+    if (!this.onUpdate || !this.towers.length) return;
+    this.onUpdate({
+      targetSpeed: this.stage.targetSpeed,
+      elapsed: this.elapsed,
+      selectedName: this.selectedTower.name,
+      selectedAngle: Math.round(this.selectedTower.angle),
+      inTune: this.inTuneCount,
+      total: this.towers.length,
+      message: this.message,
+    });
+  }
+
+  get selectedTower() {
+    return this.towers[this.selectedIndex];
+  }
+
+  get inTuneCount() {
+    return this.towers.filter((tower) => windSpeedForAngle(tower.angle) === this.stage.targetSpeed).length;
+  }
+
+  isSolved() {
+    return this.inTuneCount === this.towers.length;
+  }
+}

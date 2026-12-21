@@ -1,0 +1,49 @@
+export function connectControls(game, documentRef, canvas) {
+  documentRef.getElementById('start-button').addEventListener('click', () => game.start());
+  documentRef.getElementById('instruction-play').addEventListener('click', () => game.start());
+  documentRef.getElementById('instructions-button').addEventListener('click', () => game.showInstructions());
+  documentRef.getElementById('instructions-back').addEventListener('click', () => game.goToMenu());
+  documentRef.getElementById('pause-button').addEventListener('click', () => game.pause());
+  documentRef.getElementById('resume-button').addEventListener('click', () => game.resume());
+  documentRef.getElementById('pause-restart').addEventListener('click', () => game.restart());
+  documentRef.getElementById('pause-menu').addEventListener('click', () => game.goToMenu());
+  documentRef.getElementById('complete-replay').addEventListener('click', () => game.start());
+  documentRef.getElementById('complete-menu').addEventListener('click', () => game.goToMenu());
+
+  documentRef.querySelectorAll('[data-step]').forEach((button) => {
+    button.addEventListener('click', () => game.rotate(Number(button.dataset.step)));
+  });
+
+  canvas.addEventListener('click', (event) => {
+    game.selectAtCanvasPoint(event.clientX, event.clientY);
+  });
+
+  window.addEventListener('keydown', (event) => {
+    if (event.code === 'Space') {
+      event.preventDefault();
+      if (game.state === 'playing') game.pause();
+      else if (game.state === 'paused') game.resume();
+      return;
+    }
+
+    if (event.key.toLowerCase() === 'r') {
+      if (game.state === 'playing' || game.state === 'paused') game.restart();
+      return;
+    }
+
+    if (game.state !== 'playing') return;
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault();
+      game.rotate(-1);
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault();
+      game.rotate(1);
+    } else if (event.key === 'ArrowUp') {
+      event.preventDefault();
+      game.selectNext(1);
+    } else if (event.key === 'ArrowDown') {
+      event.preventDefault();
+      game.selectNext(-1);
+    }
+  });
+}

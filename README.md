@@ -1,0 +1,58 @@
+# Glyph Anemometer
+
+Glyph Anemometer is a small, atmospheric wind-balancing puzzle built with HTML5 Canvas, CSS, and vanilla JavaScript modules. It is designed to run locally with the VS Code Live Server extension; it needs no package install or build step.
+
+## Stage 1: The First Measure
+
+The first stage introduces the two sandstone anemometers. Adjust each rotor until both wind-speed gauges read the target of **40 knots**.
+
+- Use **Left / Right Arrow** to rotate the selected rotor by 5 degrees.
+- Use **Up / Down Arrow** to select a tower.
+- Click a tower to select it, or use the **− / +** controls.
+- Press **Space** to pause or resume.
+- Press **R** to restart the current stage.
+
+The instructions screen and pause overlay repeat the controls in-game.
+
+## Run locally
+
+1. Open this folder in VS Code.
+2. Install or enable the **Live Server** extension if needed.
+3. Right-click `index.html` and choose **Open with Live Server**.
+4. Choose **Enter the court** (or open **How to play**) to begin.
+
+The game uses ES modules, so open it through a local server rather than directly as a `file://` page.
+
+## Project structure
+
+```text
+Glyph Anemometer/
+├── index.html
+├── style.css
+├── README.md
+├── assets/
+│   ├── images/
+│   └── sounds/
+└── js/
+    ├── anemometer.js
+    ├── controls.js
+    ├── effects.js
+    ├── game.js
+    ├── hud.js
+    ├── levels.js
+    ├── main.js
+    └── wind.js
+```
+
+Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. Later stages and their crystal/hazard systems are intentionally not included yet.
+
+## Git
+
+This project has its own repository, separate from the surrounding user folder. Once you have tested this stage, make its first checkpoint from this folder:
+
+```powershell
+git add .gitignore index.html style.css README.md js assets
+git commit -m "Build the first playable wind-balancing stage" -m "Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>"
+```
+
+The initial game is intentionally limited to Level 1, Stage 1. Add later stages in separate, tested commits after this checkpoint.
