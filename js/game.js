@@ -1,4 +1,4 @@
-import { LEVEL_ONE_STAGES, windSpeedForAngle, wrapAngle } from './levels.js';
+import { LEVEL_ONE_STAGES, LEVEL_TWO_FOUNDATION, windSpeedForAngle, wrapAngle } from './levels.js';
 import { drawTower } from './anemometer.js';
 import { drawWind } from './wind.js';
 import { drawDesert } from './effects.js';
@@ -27,6 +27,7 @@ export class Game {
     this.sceneOffsetX = 0;
     this.sceneOffsetY = 0;
     this.stageIndex = 0;
+    this.level = 1;
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
     this.resizeObserver.observe(canvas);
     this.resizeCanvas();
@@ -47,12 +48,24 @@ export class Game {
   }
 
   resetStage() {
+    this.level = 1;
     this.stage = LEVEL_ONE_STAGES[this.stageIndex];
     this.towers = this.stage.towers.map((tower) => ({ ...tower }));
     this.selectedIndex = 0;
     this.elapsed = 0;
     this.alignedTime = 0;
     this.message = 'Select a tower and tune its rotor to the target.';
+    this.publish();
+  }
+
+  resetLevelTwo() {
+    this.level = 2;
+    this.stage = LEVEL_TWO_FOUNDATION;
+    this.towers = LEVEL_TWO_FOUNDATION.towers.map((tower) => ({ ...tower }));
+    this.selectedIndex = 0;
+    this.elapsed = 0;
+    this.alignedTime = 0;
+    this.message = 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
     this.publish();
   }
 
@@ -63,13 +76,23 @@ export class Game {
   }
 
   replayStage() {
-    this.resetStage();
-    this.setState('playing');
+    if (this.level === 2) {
+      this.resetLevelTwo();
+      this.setState('level2');
+    } else {
+      this.resetStage();
+      this.setState('playing');
+    }
   }
 
   restart() {
-    this.resetStage();
-    this.setState('playing');
+    if (this.level === 2) {
+      this.resetLevelTwo();
+      this.setState('level2');
+    } else {
+      this.resetStage();
+      this.setState('playing');
+    }
   }
 
   nextStage() {
@@ -80,10 +103,12 @@ export class Game {
   }
 
   showNextLevel() {
-    this.setState('level2locked');
+    this.resetLevelTwo();
+    this.setState('level2');
   }
 
   goToMenu() {
+    this.level = 1;
     this.setState('menu');
   }
 
@@ -93,10 +118,12 @@ export class Game {
 
   pause() {
     if (this.state === 'playing') this.setState('paused');
+    if (this.state === 'level2') this.setState('level2paused');
   }
 
   resume() {
     if (this.state === 'paused') this.setState('playing');
+    if (this.state === 'level2paused') this.setState('level2');
   }
 
   setState(state) {
@@ -116,7 +143,7 @@ export class Game {
   }
 
   rotate(direction) {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' && this.state !== 'level2') return;
     const tower = this.selectedTower;
     tower.angle = wrapAngle(tower.angle + ROTOR_STEP * direction);
     this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${windSpeedForAngle(tower.angle, this.stage.targetSpeed)} knots.`;
@@ -125,7 +152,7 @@ export class Game {
   }
 
   selectAtCanvasPoint(clientX, clientY) {
-    if (this.state !== 'playing') return;
+    if (this.state !== 'playing' && this.state !== 'level2') return;
     const bounds = this.canvas.getBoundingClientRect();
     const pixelRatio = this.canvas.width / bounds.width;
     const sceneX = ((clientX - bounds.left) * pixelRatio - this.sceneOffsetX) / this.sceneScale;
@@ -140,9 +167,9 @@ export class Game {
   frame(deltaSeconds) {
     const delta = Math.min(deltaSeconds, .05);
     this.sceneTime += delta;
-    if (this.state === 'playing') {
+    if (this.state === 'playing' || this.state === 'level2') {
       this.elapsed += delta;
-      if (this.isSolved()) {
+      if (this.level === 1 && this.isSolved()) {
         this.alignedTime += delta;
         this.message = 'Both gauges are aligned. Hold the harmony…';
         if (this.alignedTime >= ALIGN_DELAY) {
@@ -152,9 +179,15 @@ export class Game {
       } else {
         this.alignedTime = 0;
         const inTune = this.inTuneCount;
-        this.message = inTune
-          ? `One instrument is in tune. Bring the other to ${this.stage.targetSpeed} knots.`
-          : 'Select a tower and tune its rotor to the target.';
+        if (this.level === 1) {
+          this.message = inTune
+            ? `One instrument is in tune. Bring the other to ${this.stage.targetSpeed} knots.`
+            : 'Select a tower and tune its rotor to the target.';
+        } else {
+          this.message = inTune
+            ? `${inTune} of ${this.towers.length} instruments aligned. Select another tower to continue.`
+            : 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
+        }
       }
     }
     this.draw();
@@ -185,8 +218,13 @@ export class Game {
     ctx.lineWidth = 1;
     ctx.setLineDash([3, 8]);
     ctx.beginPath();
-    ctx.moveTo(350, 459);
-    ctx.lineTo(650, 459);
+    if (this.level === 2) {
+      ctx.moveTo(170, 459);
+      ctx.lineTo(830, 459);
+    } else {
+      ctx.moveTo(350, 459);
+      ctx.lineTo(650, 459);
+    }
     ctx.stroke();
     ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(247, 215, 164, .6)';
@@ -206,8 +244,9 @@ export class Game {
       inTune: this.inTuneCount,
       total: this.towers.length,
       message: this.message,
-      stageNumber: this.stage.stage,
-      stageTitle: this.stage.title,
+      stageNumber: this.level === 2 ? 2 : this.stage.stage,
+      stageTitle: this.level === 2 ? this.stage.title : this.stage.title,
+      level: this.level,
     });
   }
 

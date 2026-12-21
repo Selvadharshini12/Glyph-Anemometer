@@ -23,7 +23,8 @@ export function drawTower(ctx, tower, index, selected, time, targetSpeed) {
   ctx.textAlign = 'center';
   ctx.fillStyle = selected ? '#f5d89d' : 'rgba(255, 232, 192, .72)';
   ctx.font = '10px Consolas, monospace';
-  ctx.fillText(`MONOLITH ${index === 0 ? 'I' : 'II'}`, x, 495);
+  const romanNames = ['I', 'II', 'III', 'IV'];
+  ctx.fillText(`MONOLITH ${romanNames[index] || String(index + 1)}`, x, 495);
   ctx.fillStyle = 'rgba(255, 226, 178, .47)';
   ctx.font = '8px Consolas, monospace';
   ctx.fillText(`ROTOR ${String(Math.round(tower.angle)).padStart(3, '0')}°`, x, 510);

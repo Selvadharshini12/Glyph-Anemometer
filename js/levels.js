@@ -31,6 +31,18 @@ export const LEVEL_ONE_STAGES = Object.freeze([
   }),
 ]);
 
+export const LEVEL_TWO_FOUNDATION = Object.freeze({
+  level: 2,
+  title: 'The Interconnected Court',
+  targetSpeed: 60,
+  towers: Object.freeze([
+    Object.freeze({ name: 'Monolith I', x: 170, angle: 25, windBearing: 0 }),
+    Object.freeze({ name: 'Monolith II', x: 390, angle: 210, windBearing: 0 }),
+    Object.freeze({ name: 'Monolith III', x: 610, angle: 45, windBearing: 0 }),
+    Object.freeze({ name: 'Monolith IV', x: 830, angle: 225, windBearing: 0 }),
+  ]),
+});
+
 export function windSpeedForAngle(angle, targetSpeed) {
   const radians = (angle * Math.PI) / 180;
   if (targetSpeed === 80) {

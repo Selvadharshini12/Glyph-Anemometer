@@ -27,17 +27,18 @@ export function connectControls(game, documentRef, canvas) {
   window.addEventListener('keydown', (event) => {
     if (event.code === 'Space') {
       event.preventDefault();
-      if (game.state === 'playing') game.pause();
+      if (game.state === 'playing' || game.state === 'level2') game.pause();
       else if (game.state === 'paused') game.resume();
+      else if (game.state === 'level2paused') game.resume();
       return;
     }
 
     if (event.key.toLowerCase() === 'r') {
-      if (game.state === 'playing' || game.state === 'paused') game.restart();
+      if (game.state === 'playing' || game.state === 'paused' || game.state === 'level2' || game.state === 'level2paused') game.restart();
       return;
     }
 
-    if (game.state !== 'playing') return;
+    if (game.state !== 'playing' && game.state !== 'level2') return;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       game.rotate(-1);

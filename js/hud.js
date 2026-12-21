@@ -19,6 +19,8 @@ export class HUD {
     this.completeReplay = documentRef.getElementById('complete-replay');
     this.completeNext = documentRef.getElementById('complete-next');
     this.menuStage = documentRef.querySelector('.menu-foot span:last-child');
+    this.canvas = documentRef.getElementById('game-canvas');
+    this.footerAnemometers = documentRef.querySelector('.footer span:nth-child(2)');
   }
 
   showScreen(state) {
@@ -26,7 +28,9 @@ export class HUD {
       menu: ['screen-menu'],
       instructions: ['screen-instructions'],
       playing: ['screen-game'],
+      level2: ['screen-game'],
       paused: ['screen-game', 'screen-pause'],
+      level2paused: ['screen-game', 'screen-pause'],
       complete: ['screen-complete'],
       levelComplete: ['screen-level-complete'],
       level2locked: ['screen-level2locked'],
@@ -47,9 +51,25 @@ export class HUD {
     this.message.textContent = snapshot.message;
     this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
     this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
-    this.stageSubtitle.textContent = `LEVEL I · STAGE ${snapshot.stageNumber}`;
+    if (snapshot.level === 2) {
+      this.stageIndex.textContent = 'II';
+      this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
+      this.stageSubtitle.textContent = 'LEVEL II · FOUNDATION';
+      this.canvas.setAttribute('aria-label', 'Four sandstone anemometer towers in the interconnected court');
+      this.footerAnemometers.innerHTML = 'ANEMOMETERS <i>×</i> 04 <b>·</b> TARGET <strong>60 KN</strong>';
+    } else {
+      this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
+      this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
+      this.stageSubtitle.textContent = `LEVEL I · STAGE ${snapshot.stageNumber}`;
+      this.canvas.setAttribute('aria-label', 'Two sandstone anemometer towers in a desert court');
+      this.footerAnemometers.innerHTML = `ANEMOMETERS <i>×</i> 02 <b>·</b> TARGET <strong>${snapshot.targetSpeed} KN</strong>`;
+    }
     this.footerTarget.textContent = `${snapshot.targetSpeed} KN`;
-    this.menuStage.textContent = `STAGE ${String(snapshot.stageNumber).padStart(2, '0')}`;
+    if (snapshot.level === 2) {
+      this.menuStage.textContent = 'LEVEL II';
+    } else {
+      this.menuStage.textContent = `STAGE ${String(snapshot.stageNumber).padStart(2, '0')}`;
+    }
     this.completeEyebrow.lastChild.textContent = ' THE COURT IS IN HARMONY';
     this.completeCopy.innerHTML = `Both instruments sing at <b>${snapshot.targetSpeed} knots</b>.<br>Stage ${snapshot.stageNumber} is complete.`;
     this.completeReplay.textContent = `Replay stage ${snapshot.stageNumber}`;

@@ -14,6 +14,12 @@ The first level introduces the two sandstone anemometers across three-stage prog
 
 The instructions screen and pause overlay repeat the controls in-game.
 
+## Level 2 Foundation
+
+Level 2 uses the existing sandstone court with four independent anemometer towers. Click a tower or use **Up / Down Arrow** to select it, then use **Left / Right Arrow** or the − / + controls to adjust the rotor. The HUD shows each selected tower, its angle, target reading, timer, and alignment count.
+
+The Level 2 foundation does not yet include crystal physics, active desert wind hazards, winning conditions, or the crystal stability meter.
+
 ## Run locally
 
 1. Open this folder in VS Code.
@@ -44,7 +50,7 @@ Glyph Anemometer/
     └── wind.js
 ```
 
-Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. All three Level 1 stages are implemented; the crystal/hazard systems and Level 2 gameplay are intentionally not included yet.
+Gameplay state, stage settings, canvas scenery, wind readings, tower drawings, and controls are kept in separate modules. All three Level 1 stages and the Level 2 four-tower foundation are implemented; crystal physics and active wind hazards are intentionally not included yet.
 
 ## Git
 
