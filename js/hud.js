@@ -30,6 +30,8 @@ export class HUD {
     this.stabilityWarning = documentRef.getElementById('crystal-warning');
     this.stabilityReadout = documentRef.getElementById('stability-readout');
     this.progressReadout = documentRef.querySelector('.progress-readout');
+    this.screenTransition = 0;
+    this.lastStageKey = '';
   }
 
   showScreen(state) {
@@ -49,10 +51,23 @@ export class HUD {
 
     for (const [id, element] of Object.entries(this.screens)) {
       element.hidden = !visible.includes(id);
+      element.classList.remove('screen-entering');
     }
+    const transition = ++this.screenTransition;
+    requestAnimationFrame(() => {
+      if (transition !== this.screenTransition) return;
+      for (const id of visible) this.screens[id].classList.add('screen-entering');
+    });
   }
 
   update(snapshot) {
+    const stageKey = `${snapshot.level}:${snapshot.stageNumber}:${snapshot.stageTitle}`;
+    if (stageKey !== this.lastStageKey) {
+      this.lastStageKey = stageKey;
+      this.stageTitle.classList.remove('stage-title-enter');
+      void this.stageTitle.offsetWidth;
+      this.stageTitle.classList.add('stage-title-enter');
+    }
     this.target.textContent = String(snapshot.targetSpeed);
     this.timer.textContent = formatTime(snapshot.elapsed);
     this.selected.textContent = snapshot.selectedName.toUpperCase();

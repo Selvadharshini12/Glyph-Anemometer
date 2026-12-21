@@ -18,10 +18,10 @@ export function drawTower(ctx, tower, index, selected, time, targetSpeed, windSt
     ctx.fillRect(x - 150, 200, 300, 300);
   }
 
-  drawGauge(ctx, x, 164, speed, selected);
+  drawGauge(ctx, x, 164, speed, targetSpeed, selected, time);
   drawStonework(ctx, x, baseY);
   drawInscription(ctx, x, baseY);
-  drawRotor(ctx, x, rotorY, tower.angle, selected, time);
+  drawRotor(ctx, x, rotorY, tower.visualAngle ?? tower.angle, selected, time);
 
   ctx.textAlign = 'center';
   ctx.fillStyle = selected ? '#f5d89d' : 'rgba(255, 232, 192, .72)';
@@ -34,28 +34,44 @@ export function drawTower(ctx, tower, index, selected, time, targetSpeed, windSt
   ctx.restore();
 }
 
-function drawGauge(ctx, x, y, speed, selected) {
+function drawGauge(ctx, x, y, speed, targetSpeed, selected, time) {
+  const aligned = speed === targetSpeed;
+  const pulse = .5 + Math.sin(time * 4.2) * .5;
   ctx.save();
-  ctx.shadowColor = selected ? 'rgba(100, 235, 219, .28)' : 'rgba(30, 21, 12, .25)';
-  ctx.shadowBlur = selected ? 18 : 8;
+  ctx.shadowColor = aligned
+    ? `rgba(100, 235, 219, ${.35 + pulse * .3})`
+    : selected ? 'rgba(100, 235, 219, .28)' : 'rgba(30, 21, 12, .25)';
+  ctx.shadowBlur = aligned ? 12 + pulse * 10 : selected ? 18 : 8;
   ctx.fillStyle = 'rgba(35, 31, 26, .91)';
   ctx.beginPath();
   ctx.roundRect(x - 53, y - 33, 106, 66, 4);
   ctx.fill();
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = selected ? 'rgba(121, 222, 216, .65)' : 'rgba(238, 196, 128, .35)';
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = aligned
+    ? `rgba(121, 222, 216, ${.7 + pulse * .3})`
+    : selected ? 'rgba(121, 222, 216, .65)' : 'rgba(238, 196, 128, .35)';
+  ctx.lineWidth = aligned ? 1.6 : 1;
   ctx.stroke();
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(219, 201, 168, .7)';
   ctx.font = '8px Consolas, monospace';
   ctx.fillText('WIND SPEED', x, y - 15);
-  ctx.fillStyle = speed === 40 ? '#79ded8' : '#f3ddb1';
+  ctx.fillStyle = aligned ? '#79ded8' : '#f3ddb1';
   ctx.font = '24px Consolas, monospace';
   ctx.fillText(String(speed), x - 5, y + 14);
   ctx.fillStyle = 'rgba(219, 201, 168, .72)';
   ctx.font = '8px Consolas, monospace';
   ctx.fillText('KN', x + 31, y + 12);
+  if (aligned) {
+    ctx.fillStyle = `rgba(121, 222, 216, ${.65 + pulse * .35})`;
+    ctx.beginPath();
+    ctx.moveTo(x + 39, y - 23);
+    ctx.lineTo(x + 43, y - 19);
+    ctx.lineTo(x + 39, y - 15);
+    ctx.lineTo(x + 35, y - 19);
+    ctx.closePath();
+    ctx.fill();
+  }
   ctx.restore();
 }
 

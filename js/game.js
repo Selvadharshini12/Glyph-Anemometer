@@ -57,7 +57,7 @@ export class Game {
   resetStage() {
     this.level = 1;
     this.stage = LEVEL_ONE_STAGES[this.stageIndex];
-    this.towers = this.stage.towers.map((tower) => ({ ...tower }));
+    this.towers = this.stage.towers.map((tower) => ({ ...tower, visualAngle: tower.angle }));
     this.selectedIndex = 0;
     this.elapsed = 0;
     this.alignedTime = 0;
@@ -70,7 +70,7 @@ export class Game {
     this.stage = LEVEL_TWO_FOUNDATION;
     this.windState = createWindState();
     this.crystal = createCrystalState();
-    this.towers = LEVEL_TWO_FOUNDATION.towers.map((tower) => ({ ...tower }));
+    this.towers = LEVEL_TWO_FOUNDATION.towers.map((tower) => ({ ...tower, visualAngle: tower.angle }));
     this.selectedIndex = 0;
     this.elapsed = 0;
     this.alignedTime = 0;
@@ -181,6 +181,7 @@ export class Game {
   frame(deltaSeconds) {
     const delta = Math.min(deltaSeconds, .05);
     this.sceneTime += delta;
+    this.animateRotors(delta);
     if (this.state === 'playing' || this.state === 'level2') {
       this.elapsed += delta;
       if (this.level === 2) {
@@ -196,6 +197,7 @@ export class Game {
             this.message = 'The four winds are in harmony.';
             this.setState('level2victory');
           }
+
         } else {
           this.victoryTime = 0;
         }
@@ -226,6 +228,14 @@ export class Game {
     }
     this.draw();
     this.publish();
+  }
+
+  animateRotors(delta) {
+    const blend = 1 - Math.exp(-14 * delta);
+    for (const tower of this.towers) {
+      const difference = ((tower.angle - tower.visualAngle + 540) % 360) - 180;
+      tower.visualAngle = wrapAngle(tower.visualAngle + difference * blend);
+    }
   }
 
   draw() {
