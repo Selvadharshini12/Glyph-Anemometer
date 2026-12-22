@@ -147,7 +147,7 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
 .menu-foot { display: flex; justify-content: space-between; margin-top: 30px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--dim); font: 9px Consolas, 'Courier New', monospace; letter-spacing: .11em; }
 .menu-caption { position: absolute; right: 24px; bottom: 20px; color: rgba(255, 242, 213, .7); font: 9px Consolas, 'Courier New', monospace; letter-spacing: .16em; }
 
-.screen-instructions { justify-items: center; }
+.screen-instructions { justify-items: center; overflow-y: auto; align-items: safe center; }
 .info-card { width: min(620px, 100%); padding: clamp(24px, 4vw, 38px); }
 .info-card h2, .modal-card h2 { font-size: clamp(38px, 5vw, 52px); }
 .info-card .screen-copy { max-width: 480px; margin-top: 12px; }
@@ -337,10 +337,11 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
     max-height: calc(100vh - 110px);
     aspect-ratio: 4 / 5;
   }
-  .screen-instructions, .screen-complete {
+  .screen-complete {
     overflow-y: auto;
     align-items: safe center;
   }
+  .guide-grid { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 390px) {
