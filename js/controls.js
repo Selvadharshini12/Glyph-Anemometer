@@ -1,6 +1,22 @@
+const connectedDocuments = new WeakSet();
+const warnedDuplicateDocuments = new WeakSet();
+
 export function connectControls(game, documentRef, canvas, sound, hud, onPreferencesChange = () => {}) {
+  if (!documentRef || connectedDocuments.has(documentRef)) {
+    if (documentRef && !warnedDuplicateDocuments.has(documentRef)) {
+      warnedDuplicateDocuments.add(documentRef);
+      console.warn('Glyph Anemometer: ignored duplicate control initialization.');
+    }
+    return false;
+  }
+  connectedDocuments.add(documentRef);
+  const windowRef = documentRef.defaultView;
+  if (!windowRef) throw new Error('The game window is unavailable for control initialization.');
+
   const bindStateAction = (id, allowedStates, action) => {
-    documentRef.getElementById(id).addEventListener('click', () => {
+    const button = documentRef.getElementById(id);
+    if (!button) throw new Error(`A game control is missing: ${id}.`);
+    button.addEventListener('click', () => {
       if (!allowedStates.includes(game.state)) return;
       sound.unlock();
       sound.play('button');
@@ -45,6 +61,7 @@ export function connectControls(game, documentRef, canvas, sound, hud, onPrefere
 
   settingsSound.addEventListener('change', () => {
     sound.setEnabled(settingsSound.checked);
+    settingsSound.checked = sound.enabled;
     if (sound.enabled) {
       sound.unlock();
       sound.play('button');
@@ -69,11 +86,11 @@ export function connectControls(game, documentRef, canvas, sound, hud, onPrefere
     game.selectAtCanvasPoint(event.clientX, event.clientY);
   });
 
-  window.addEventListener('keydown', (event) => {
-    if (isEditableTarget(event.target)) return;
+  windowRef.addEventListener('keydown', (event) => {
+    if (isEditableTarget(event.target, windowRef)) return;
 
     if (event.code === 'Space') {
-      if (hasVisibleButtonTarget(event.target)) return;
+      if (hasVisibleButtonTarget(event.target, windowRef)) return;
       if (!['playing', 'level2', 'paused', 'level2paused'].includes(game.state)) return;
       event.preventDefault();
       if (event.repeat) return;
@@ -115,15 +132,16 @@ export function connectControls(game, documentRef, canvas, sound, hud, onPrefere
       game.selectNext(-1);
     }
   });
+  return true;
 }
 
-function isEditableTarget(target) {
-  return target instanceof Element
+function isEditableTarget(target, windowRef) {
+  return target instanceof windowRef.Element
     && (target.matches('input, textarea, select, [role="textbox"]') || target.isContentEditable);
 }
 
-function hasVisibleButtonTarget(target) {
-  if (!(target instanceof Element)) return false;
+function hasVisibleButtonTarget(target, windowRef) {
+  if (!(target instanceof windowRef.Element)) return false;
   const button = target.closest('button');
   return Boolean(button && button.getClientRects().length);
 }
