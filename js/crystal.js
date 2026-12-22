@@ -44,8 +44,8 @@ export function updateCrystalState(crystal, towers, windState, deltaSeconds) {
   return crystal;
 }
 
-export function drawCrystalBeam(ctx, crystal, time) {
-  const pulse = .5 + Math.sin(time * 2) * .12;
+export function drawCrystalBeam(ctx, crystal, time, showEffects = true) {
+  const pulse = showEffects ? .5 + Math.sin(time * 2) * .12 : 0;
   ctx.save();
   ctx.translate(BEAM_CENTER_X, BEAM_CENTER_Y);
   ctx.rotate(crystal.beamAngle);
@@ -54,8 +54,8 @@ export function drawCrystalBeam(ctx, crystal, time) {
   gradient.addColorStop(.45, '#795d40');
   gradient.addColorStop(1, '#3f3429');
   ctx.fillStyle = gradient;
-  ctx.shadowColor = `rgba(121, 222, 216, ${pulse * .32})`;
-  ctx.shadowBlur = 7 + pulse * 5;
+  ctx.shadowColor = showEffects ? `rgba(121, 222, 216, ${pulse * .32})` : 'transparent';
+  ctx.shadowBlur = showEffects ? 7 + pulse * 5 : 0;
   ctx.strokeStyle = 'rgba(255, 222, 164, .78)';
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -78,28 +78,32 @@ export function drawCrystalBeam(ctx, crystal, time) {
   ctx.beginPath();
   ctx.arc(0, 0, 6, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = `rgba(121, 222, 216, ${pulse})`;
-  ctx.lineWidth = 1.2;
-  ctx.beginPath();
-  ctx.arc(0, 0, 12, 0, Math.PI * 2);
-  ctx.stroke();
+  if (showEffects) {
+    ctx.strokeStyle = `rgba(121, 222, 216, ${pulse})`;
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.arc(0, 0, 12, 0, Math.PI * 2);
+    ctx.stroke();
+  }
   ctx.restore();
 }
 
-export function drawCrystal(ctx, crystal, time) {
+export function drawCrystal(ctx, crystal, time, showEffects = true) {
   const beamX = BEAM_CENTER_X + crystal.offset * Math.cos(crystal.beamAngle);
   const beamY = BEAM_CENTER_Y + crystal.offset * Math.sin(crystal.beamAngle);
-  const bob = Math.sin(time * 2.6) * 2;
+  const bob = showEffects ? Math.sin(time * 2.6) * 2 : 0;
   const crystalY = beamY - 24 + bob;
-  const pulse = .5 + Math.sin(time * 2.4) * .5;
-  const glowRadius = 34 + pulse * 8;
-  const glow = ctx.createRadialGradient(beamX, crystalY, 2, beamX, crystalY, glowRadius);
-  glow.addColorStop(0, `rgba(113, 246, 232, ${.36 + pulse * .2})`);
-  glow.addColorStop(1, 'rgba(113, 246, 232, 0)');
-  ctx.fillStyle = glow;
-  ctx.beginPath();
-  ctx.arc(beamX, crystalY, glowRadius, 0, Math.PI * 2);
-  ctx.fill();
+  if (showEffects) {
+    const pulse = .5 + Math.sin(time * 2.4) * .5;
+    const glowRadius = 34 + pulse * 8;
+    const glow = ctx.createRadialGradient(beamX, crystalY, 2, beamX, crystalY, glowRadius);
+    glow.addColorStop(0, `rgba(113, 246, 232, ${.36 + pulse * .2})`);
+    glow.addColorStop(1, 'rgba(113, 246, 232, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath();
+    ctx.arc(beamX, crystalY, glowRadius, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   ctx.save();
   ctx.translate(beamX, crystalY);

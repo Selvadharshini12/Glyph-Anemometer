@@ -48,6 +48,7 @@ export class Game {
     this.stageIndex = 0;
     this.level = 1;
     this.levelTwoUnlocked = false;
+    this.visualEffectsEnabled = true;
     this.victoryTime = 0;
     this.windState = createWindState();
     this.crystal = createCrystalState();
@@ -183,6 +184,16 @@ export class Game {
     if (this.state === 'level2paused') this.setState('level2');
   }
 
+  setVisualEffectsEnabled(enabled) {
+    const nextValue = Boolean(enabled);
+    if (this.visualEffectsEnabled === nextValue) return;
+    this.visualEffectsEnabled = nextValue;
+    if (!this.visualEffectsEnabled) {
+      for (const tower of this.towers) tower.visualAngle = tower.angle;
+    }
+    this.draw();
+  }
+
   setState(state) {
     if (state === this.state) return;
     if (state === 'level2victory') this.onSound('victory');
@@ -230,7 +241,7 @@ export class Game {
 
   frame(deltaSeconds) {
     const delta = Math.min(deltaSeconds, .05);
-    if (!this.reducedMotion) this.sceneTime += delta;
+    if (this.visualEffectsEnabled && !this.reducedMotion) this.sceneTime += delta;
     this.animateRotors(delta);
     if (this.state === 'playing' || this.state === 'level2') {
       this.elapsed += delta;
@@ -285,7 +296,7 @@ export class Game {
   }
 
   animateRotors(delta) {
-    if (this.reducedMotion) {
+    if (this.reducedMotion || !this.visualEffectsEnabled) {
       for (const tower of this.towers) tower.visualAngle = tower.angle;
       return;
     }
@@ -337,19 +348,21 @@ export class Game {
     ctx.fillStyle = this.backdropGradient;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(this.sceneScale, 0, 0, this.sceneScale, this.sceneOffsetX, this.sceneOffsetY);
-    drawDesert(ctx, this.sceneTime);
+    drawDesert(ctx, this.sceneTime, this.visualEffectsEnabled);
     if (this.level === 2) {
-      drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed, this.windState);
-      drawSandErosion(ctx, this.sceneTime, this.towers, this.windState);
-      drawCrystalBeam(ctx, this.crystal, this.sceneTime);
-    } else {
+      if (this.visualEffectsEnabled) {
+        drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed, this.windState);
+        drawSandErosion(ctx, this.sceneTime, this.towers, this.windState);
+      }
+      drawCrystalBeam(ctx, this.crystal, this.sceneTime, this.visualEffectsEnabled);
+    } else if (this.visualEffectsEnabled) {
       drawWind(ctx, this.sceneTime, this.towers, this.stage.targetSpeed);
     }
     for (let index = 0; index < this.towers.length; index++) {
       drawTower(ctx, this.towers[index], index, index === this.selectedIndex, this.sceneTime, this.stage.targetSpeed, this.level === 2 ? this.windState : null);
     }
     if (this.level === 2) {
-      drawCrystal(ctx, this.crystal, this.sceneTime);
+      drawCrystal(ctx, this.crystal, this.sceneTime, this.visualEffectsEnabled);
     }
     this.drawCourtLine(ctx);
   }

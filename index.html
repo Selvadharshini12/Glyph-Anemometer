@@ -35,10 +35,33 @@
             <div class="menu-actions">
               <button class="button button-primary" id="start-button" type="button">Enter the court <span aria-hidden="true">↗</span></button>
               <button class="button button-quiet" id="instructions-button" type="button">How to play</button>
+              <button class="button button-quiet" id="menu-settings-button" type="button">Settings</button>
             </div>
             <div class="menu-foot"><span>LEVEL I · THE FIRST MEASURE</span><span>STAGE 01</span></div>
           </div>
           <div class="menu-caption">AN ANCIENT MACHINE, STILL BREATHING</div>
+        </section>
+
+        <section class="screen screen-settings" id="screen-settings" aria-labelledby="settings-title" hidden>
+          <div class="info-card settings-card">
+            <p class="eyebrow"><span class="eyebrow-line"></span> PLAYER PREFERENCES</p>
+            <h2 id="settings-title">Settings</h2>
+            <p class="screen-copy">Changes apply immediately and are saved on this device when storage is available.</p>
+            <div class="preference-list" role="group" aria-label="Player preferences">
+              <label class="preference-row" for="settings-sound">
+                <span class="preference-description"><b>Sound effects</b><small>Rotor, warning, and game-state sounds</small></span>
+                <input id="settings-sound" type="checkbox" role="switch" checked>
+              </label>
+              <label class="preference-row" for="settings-visual-effects">
+                <span class="preference-description"><b>Visual effects</b><small>Ambient particles, wind streaks, erosion, and glow</small></span>
+                <input id="settings-visual-effects" type="checkbox" role="switch" checked>
+              </label>
+            </div>
+            <p class="preference-status" id="settings-storage-status" role="status" aria-live="polite">Preferences are saved on this device.</p>
+            <div class="info-actions settings-actions">
+              <button class="button button-quiet" id="settings-back" type="button">Back to menu</button>
+            </div>
+          </div>
         </section>
 
         <section class="screen screen-instructions" id="screen-instructions" aria-labelledby="instructions-title" hidden>

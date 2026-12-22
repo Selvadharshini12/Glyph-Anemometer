@@ -155,6 +155,53 @@ h1 em, h2 em { color: var(--gold-bright); font-weight: 500; }
 .info-card { width: min(620px, 100%); padding: clamp(24px, 4vw, 38px); }
 .info-card h2, .modal-card h2 { font-size: clamp(38px, 5vw, 52px); }
 .info-card .screen-copy { max-width: 480px; margin-top: 12px; }
+.screen-settings { justify-items: center; overflow-y: auto; align-items: safe center; }
+.settings-card { width: min(520px, 100%); }
+.preference-list { display: grid; gap: 9px; margin: 24px 0 12px; }
+.preference-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 68px;
+  padding: 12px 14px;
+  border: 1px solid rgba(237, 202, 143, .16);
+  background: rgba(255, 255, 255, .025);
+  cursor: pointer;
+}
+.preference-description { display: grid; gap: 5px; }
+.preference-description b { color: var(--ink); font-size: 12px; }
+.preference-description small { color: var(--muted); font-size: 10px; line-height: 1.4; }
+.preference-row input {
+  appearance: none;
+  position: relative;
+  flex: 0 0 46px;
+  width: 46px;
+  height: 26px;
+  margin: 0;
+  border: 1px solid rgba(237, 202, 143, .38);
+  border-radius: 14px;
+  background: #39332a;
+  cursor: pointer;
+  transition: background .18s ease, border-color .18s ease;
+}
+.preference-row input::before {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #d8c7a8;
+  content: "";
+  transition: transform .18s ease, background .18s ease;
+}
+.preference-row input:checked { border-color: rgba(121, 222, 216, .75); background: #286a65; }
+.preference-row input:checked::before { transform: translateX(20px); background: #e1fffa; }
+.preference-row input:focus-visible { outline: 3px solid #fff1c9; outline-offset: 3px; box-shadow: 0 0 0 5px #1e6865; }
+.preference-row input:disabled { cursor: not-allowed; opacity: .55; }
+.preference-status { min-height: 1.4em; margin: 10px 0 22px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+.settings-actions { justify-content: flex-start; }
 .guide-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 23px 0 25px; }
 .guide-item { display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px; border: 1px solid rgba(237, 202, 143, .11); background: rgba(255, 255, 255, .025); }
 .guide-icon { flex: 0 0 52px; color: var(--cyan); text-align: center; font: 10px Consolas, 'Courier New', monospace; letter-spacing: .08em; }

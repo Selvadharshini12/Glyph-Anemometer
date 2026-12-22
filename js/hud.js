@@ -1,6 +1,7 @@
-const SCREEN_IDS = ['screen-menu', 'screen-instructions', 'screen-game', 'screen-pause', 'screen-complete', 'screen-level-complete', 'screen-level2locked', 'screen-level2-gameover', 'screen-level2-victory'];
+const SCREEN_IDS = ['screen-menu', 'screen-settings', 'screen-instructions', 'screen-game', 'screen-pause', 'screen-complete', 'screen-level-complete', 'screen-level2locked', 'screen-level2-gameover', 'screen-level2-victory'];
 const FOCUS_TARGETS = {
   menu: 'start-button',
+  settings: 'settings-sound',
   instructions: 'instructions-back',
   playing: 'pause-button',
   level2: 'pause-button',
@@ -67,6 +68,7 @@ export class HUD {
     this.hasShownScreen = true;
     const visible = {
       menu: ['screen-menu'],
+      settings: ['screen-settings'],
       instructions: ['screen-instructions'],
       playing: ['screen-game'],
       level2: ['screen-game'],

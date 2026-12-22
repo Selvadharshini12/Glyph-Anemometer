@@ -2,11 +2,11 @@ const WIDTH = 1000;
 const HEIGHT = 620;
 const desertBackgrounds = new WeakMap();
 
-export function drawDesert(ctx, time) {
+export function drawDesert(ctx, time, showParticles = true) {
   const canvas = ctx.canvas;
   if (!canvas) {
     drawDesertBackground(ctx);
-    drawDesertParticles(ctx, time);
+    if (showParticles) drawDesertParticles(ctx, time);
     return;
   }
 
@@ -20,7 +20,7 @@ export function drawDesert(ctx, time) {
   }
 
   ctx.drawImage(background, 0, 0);
-  drawDesertParticles(ctx, time);
+  if (showParticles) drawDesertParticles(ctx, time);
 }
 
 function drawDesertBackground(ctx) {

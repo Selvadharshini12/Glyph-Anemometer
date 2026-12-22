@@ -1,4 +1,4 @@
-export function connectControls(game, documentRef, canvas, sound) {
+export function connectControls(game, documentRef, canvas, sound, hud, onPreferencesChange = () => {}) {
   const bindStateAction = (id, allowedStates, action) => {
     documentRef.getElementById(id).addEventListener('click', () => {
       if (!allowedStates.includes(game.state)) return;
@@ -11,6 +11,8 @@ export function connectControls(game, documentRef, canvas, sound) {
   bindStateAction('start-button', ['menu'], () => game.start());
   bindStateAction('instruction-play', ['instructions'], () => game.start());
   bindStateAction('instructions-button', ['menu'], () => game.showInstructions());
+  bindStateAction('menu-settings-button', ['menu'], () => hud.showScreen('settings'));
+  bindStateAction('settings-back', ['menu'], () => hud.showScreen('menu'));
   bindStateAction('instructions-back', ['instructions'], () => game.goToMenu());
   bindStateAction('pause-button', ['playing', 'level2'], () => game.pause());
   bindStateAction('resume-button', ['paused', 'level2paused'], () => game.resume());
@@ -29,12 +31,30 @@ export function connectControls(game, documentRef, canvas, sound) {
   bindStateAction('level2-victory-replay', ['level2victory'], () => game.restart());
   bindStateAction('level2-victory-menu', ['level2victory'], () => game.goToMenu());
 
+  const settingsSound = documentRef.getElementById('settings-sound');
+  const settingsVisualEffects = documentRef.getElementById('settings-visual-effects');
   documentRef.getElementById('sound-toggle').addEventListener('click', () => {
     sound.toggle();
+    settingsSound.checked = sound.enabled;
     if (sound.enabled) {
       sound.unlock();
       sound.play('button');
     }
+    onPreferencesChange();
+  });
+
+  settingsSound.addEventListener('change', () => {
+    sound.setEnabled(settingsSound.checked);
+    if (sound.enabled) {
+      sound.unlock();
+      sound.play('button');
+    }
+    onPreferencesChange();
+  });
+
+  settingsVisualEffects.addEventListener('change', () => {
+    game.setVisualEffectsEnabled(settingsVisualEffects.checked);
+    onPreferencesChange();
   });
 
   documentRef.querySelectorAll('[data-step]').forEach((button) => {
