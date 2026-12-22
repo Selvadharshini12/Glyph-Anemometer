@@ -24,11 +24,11 @@ export function drawTower(ctx, tower, index, selected, time, targetSpeed, windSt
   drawRotor(ctx, x, rotorY, tower.visualAngle ?? tower.angle, selected, time);
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = selected ? '#f5d89d' : 'rgba(255, 232, 192, .72)';
+  ctx.fillStyle = selected ? '#302316' : 'rgba(48, 36, 24, .88)';
   ctx.font = '10px Consolas, monospace';
   const romanNames = ['I', 'II', 'III', 'IV'];
   ctx.fillText(`MONOLITH ${romanNames[index] || String(index + 1)}`, x, 495);
-  ctx.fillStyle = 'rgba(255, 226, 178, .47)';
+  ctx.fillStyle = 'rgba(48, 36, 24, .82)';
   ctx.font = '8px Consolas, monospace';
   ctx.fillText(`ROTOR ${String(Math.round(tower.angle)).padStart(3, '0')}°`, x, 510);
   ctx.restore();

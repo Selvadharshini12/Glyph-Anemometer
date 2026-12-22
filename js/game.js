@@ -21,6 +21,20 @@ export class Game {
     this.onStateChange = onStateChange;
     this.onUpdate = onUpdate;
     this.onSound = onSound;
+    this.motionPreference = window.matchMedia
+      ? window.matchMedia('(prefers-reduced-motion: reduce)')
+      : null;
+    this.reducedMotion = Boolean(this.motionPreference && this.motionPreference.matches);
+    if (this.motionPreference) {
+      const updateMotionPreference = (event) => {
+        this.reducedMotion = event.matches;
+      };
+      if (this.motionPreference.addEventListener) {
+        this.motionPreference.addEventListener('change', updateMotionPreference);
+      } else if (this.motionPreference.addListener) {
+        this.motionPreference.addListener(updateMotionPreference);
+      }
+    }
     this.state = 'menu';
     this.towers = [];
     this.selectedIndex = 0;
@@ -196,7 +210,7 @@ export class Game {
 
   frame(deltaSeconds) {
     const delta = Math.min(deltaSeconds, .05);
-    this.sceneTime += delta;
+    if (!this.reducedMotion) this.sceneTime += delta;
     this.animateRotors(delta);
     if (this.state === 'playing' || this.state === 'level2') {
       this.elapsed += delta;
@@ -248,6 +262,10 @@ export class Game {
   }
 
   animateRotors(delta) {
+    if (this.reducedMotion) {
+      for (const tower of this.towers) tower.visualAngle = tower.angle;
+      return;
+    }
     const blend = 1 - Math.exp(-14 * delta);
     for (const tower of this.towers) {
       const difference = ((tower.angle - tower.visualAngle + 540) % 360) - 180;
@@ -347,6 +365,14 @@ export class Game {
       windWarning: this.level === 2 ? this.windState.warning : '',
       crystalStability: this.level === 2 ? this.crystal.stability : 0,
       crystalWarning: this.level === 2 ? this.crystal.warning : '',
+      towerReadings: this.towers.map((tower, index) => ({
+        name: tower.name,
+        speed: this.level === 2
+          ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
+          : windSpeedForAngle(tower.angle, this.stage.targetSpeed),
+        angle: Math.round(tower.angle),
+        selected: index === this.selectedIndex,
+      })),
     });
   }
 

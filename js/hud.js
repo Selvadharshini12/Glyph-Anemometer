@@ -1,7 +1,21 @@
 const SCREEN_IDS = ['screen-menu', 'screen-instructions', 'screen-game', 'screen-pause', 'screen-complete', 'screen-level-complete', 'screen-level2locked', 'screen-level2-gameover', 'screen-level2-victory'];
+const FOCUS_TARGETS = {
+  menu: 'start-button',
+  instructions: 'instructions-back',
+  playing: 'pause-button',
+  level2: 'pause-button',
+  paused: 'resume-button',
+  level2paused: 'resume-button',
+  complete: 'complete-replay',
+  levelComplete: 'next-level-button',
+  level2locked: 'level2locked-replay',
+  level2gameover: 'level2-gameover-restart',
+  level2victory: 'level2-victory-replay',
+};
 
 export class HUD {
   constructor(documentRef) {
+    this.document = documentRef;
     this.screens = Object.fromEntries(SCREEN_IDS.map((id) => [id, documentRef.getElementById(id)]));
     this.target = documentRef.getElementById('target-speed');
     this.timer = documentRef.getElementById('timer-value');
@@ -9,6 +23,7 @@ export class HUD {
     this.angle = documentRef.getElementById('rotor-angle');
     this.progressLabel = documentRef.getElementById('progress-label');
     this.progressFill = documentRef.getElementById('progress-fill');
+    this.progressMeter = documentRef.getElementById('progress-meter');
     this.message = documentRef.getElementById('game-message');
     this.stageIndex = documentRef.querySelector('.stage-index');
     this.stageTitle = documentRef.querySelector('.stage-label b');
@@ -27,14 +42,18 @@ export class HUD {
     this.windWarning = documentRef.getElementById('wind-warning');
     this.stabilityValue = documentRef.getElementById('crystal-stability');
     this.stabilityFill = documentRef.getElementById('crystal-stability-fill');
+    this.stabilityMeter = documentRef.getElementById('stability-meter');
     this.stabilityWarning = documentRef.getElementById('crystal-warning');
     this.stabilityReadout = documentRef.getElementById('stability-readout');
     this.progressReadout = documentRef.querySelector('.progress-readout');
     this.screenTransition = 0;
     this.lastStageKey = '';
+    this.hasShownScreen = false;
   }
 
   showScreen(state) {
+    const shouldMoveFocus = this.hasShownScreen;
+    this.hasShownScreen = true;
     const visible = {
       menu: ['screen-menu'],
       instructions: ['screen-instructions'],
@@ -52,6 +71,10 @@ export class HUD {
     for (const [id, element] of Object.entries(this.screens)) {
       element.hidden = !visible.includes(id);
       element.classList.remove('screen-entering');
+    }
+    if (shouldMoveFocus) {
+      const focusTarget = this.document.getElementById(FOCUS_TARGETS[state] || 'start-button');
+      if (focusTarget) focusTarget.focus();
     }
     const transition = ++this.screenTransition;
     requestAnimationFrame(() => {
@@ -74,14 +97,26 @@ export class HUD {
     this.angle.textContent = `${String(snapshot.selectedAngle).padStart(3, '0')}°`;
     this.progressLabel.textContent = `${snapshot.inTune} / ${snapshot.total} IN TUNE`;
     this.progressFill.style.width = `${(snapshot.inTune / snapshot.total) * 100}%`;
+    this.progressMeter.setAttribute('aria-valuenow', String(snapshot.inTune));
+    this.progressMeter.setAttribute('aria-valuemax', String(snapshot.total));
+    this.progressMeter.setAttribute('aria-valuetext', `${snapshot.inTune} of ${snapshot.total} tower gauges aligned`);
     this.message.textContent = snapshot.message;
+    const towerSummary = snapshot.towerReadings
+      .map((tower) => `${tower.name}: ${tower.speed} knots, rotor ${tower.angle} degrees${tower.selected ? ', selected' : ''}`)
+      .join('; ');
+    const windSummary = snapshot.level === 2
+      ? ` Wind ${snapshot.windDirection}, intensity ${snapshot.windIntensity}, ${snapshot.windPhase}. Crystal stability ${snapshot.crystalStability} percent.`
+      : '';
+    this.canvas.setAttribute(
+      'aria-label',
+      `Level ${snapshot.level} desert court. Target wind speed ${snapshot.targetSpeed} knots. ${towerSummary}.${windSummary} Use Up and Down arrows to select a tower and Left and Right arrows or the plus and minus buttons to adjust its rotor.`,
+    );
     this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
     this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
     if (snapshot.level === 2) {
       this.stageIndex.textContent = 'II';
       this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
       this.stageSubtitle.textContent = 'LEVEL II · FOUNDATION';
-      this.canvas.setAttribute('aria-label', 'Four sandstone anemometer towers in the interconnected court');
       this.footerAnemometers.innerHTML = 'ANEMOMETERS <i>×</i> 04 <b>·</b> TARGET <strong>60 KN</strong>';
       this.windPanel.hidden = false;
       this.windDirection.textContent = snapshot.windDirection;
@@ -90,6 +125,8 @@ export class HUD {
       this.windWarning.classList.toggle('is-warning', Boolean(snapshot.windWarning));
       this.stabilityValue.textContent = `${snapshot.crystalStability}%`;
       this.stabilityFill.style.width = `${snapshot.crystalStability}%`;
+      this.stabilityMeter.setAttribute('aria-valuenow', String(snapshot.crystalStability));
+      this.stabilityMeter.setAttribute('aria-valuetext', `${snapshot.crystalStability} percent`);
       this.stabilityFill.classList.toggle('is-critical', snapshot.crystalStability < 35);
       this.stabilityWarning.textContent = snapshot.crystalWarning || 'CRYSTAL CENTERED';
       this.stabilityWarning.classList.toggle('is-warning', Boolean(snapshot.crystalWarning));
@@ -99,7 +136,6 @@ export class HUD {
       this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
       this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
       this.stageSubtitle.textContent = `LEVEL I · STAGE ${snapshot.stageNumber}`;
-      this.canvas.setAttribute('aria-label', 'Two sandstone anemometer towers in a desert court');
       this.footerAnemometers.innerHTML = `ANEMOMETERS <i>×</i> 02 <b>·</b> TARGET <strong>${snapshot.targetSpeed} KN</strong>`;
       this.windPanel.hidden = true;
       this.stabilityReadout.hidden = true;

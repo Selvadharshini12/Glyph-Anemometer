@@ -21,7 +21,7 @@
       </header>
 
       <section class="game-stage" aria-label="Glyph Anemometer game">
-        <canvas id="game-canvas" width="1000" height="620" aria-label="Two sandstone anemometer towers in a desert court">
+        <canvas id="game-canvas" width="1000" height="620" role="img" aria-label="Two sandstone anemometer towers in a desert court">
           Your browser does not support the HTML canvas element.
         </canvas>
 
@@ -59,37 +59,37 @@
           </div>
         </section>
 
-        <section class="screen screen-game" id="screen-game" aria-label="Stage 1 controls" hidden>
+        <section class="screen screen-game" id="screen-game" aria-labelledby="game-screen-title" hidden>
           <div class="game-topline">
-            <div class="stage-label"><span class="stage-index">01</span><span><b>THE FIRST MEASURE</b><small>LEVEL I · STAGE 1</small></span></div>
-            <div class="target-readout"><small>TARGET WIND SPEED</small><b><span id="target-speed">40</span><i> kn</i></b></div>
-            <div class="timer-readout"><small>TRIAL TIME</small><b id="timer-value">00:00</b></div>
-            <div class="level2-wind-panel" id="level2-wind-panel" hidden>
+            <div class="stage-label"><span class="stage-index">01</span><span><b id="game-screen-title" role="heading" aria-level="2">THE FIRST MEASURE</b><small>LEVEL I · STAGE 1</small></span></div>
+            <div class="target-readout" role="group" aria-label="Target wind speed"><small>TARGET WIND SPEED</small><b><span id="target-speed">40</span><i> kn</i></b></div>
+            <div class="timer-readout"><small>TRIAL TIME</small><b id="timer-value" role="timer" aria-label="Elapsed trial time">00:00</b></div>
+            <div class="level2-wind-panel" id="level2-wind-panel" role="group" aria-label="Level 2 wind conditions" hidden>
               <div><small>WIND</small><b id="wind-direction">EAST</b></div>
               <div><small>INTENSITY</small><b id="wind-intensity">4 · CALM</b></div>
-              <div class="wind-warning" id="wind-warning">WIND WINDOW STABLE</div>
+              <div class="wind-warning" id="wind-warning" role="status" aria-live="polite" aria-atomic="true">WIND WINDOW STABLE</div>
             </div>
             <button class="icon-button" id="pause-button" type="button" aria-label="Pause game" title="Pause (Space)">Ⅱ</button>
           </div>
           <div class="game-bottomline">
             <div class="selection-readout">
-              <span class="selection-dot"></span>
+              <span class="selection-dot" aria-hidden="true"></span>
               <span><small>SELECTED INSTRUMENT</small><b id="selected-tower">MONOLITH I</b></span>
               <span class="angle-value"><small>ROTOR</small><b id="rotor-angle">025°</b></span>
             </div>
-            <div class="adjust-controls" aria-label="Rotor adjustment">
+            <div class="adjust-controls" role="group" aria-label="Selected tower rotor controls">
               <button class="step-button" type="button" data-step="-1" aria-label="Rotate selected rotor anticlockwise">−</button>
               <span>ROTATE<br><small>5° / STEP</small></span>
               <button class="step-button" type="button" data-step="1" aria-label="Rotate selected rotor clockwise">+</button>
             </div>
-            <div class="progress-readout"><div><small>COURT HARMONY</small><b id="progress-label">0 / 2 IN TUNE</b></div><div class="progress-track"><span id="progress-fill"></span></div></div>
+            <div class="progress-readout"><div><small>COURT HARMONY</small><b id="progress-label">0 / 2 IN TUNE</b></div><div class="progress-track" id="progress-meter" role="progressbar" aria-label="Tower gauges aligned" aria-valuemin="0" aria-valuemax="2" aria-valuenow="0" aria-valuetext="0 of 2 tower gauges aligned"><span id="progress-fill" aria-hidden="true"></span></div></div>
             <div class="stability-readout" id="stability-readout" hidden>
               <div><small>CRYSTAL STABILITY</small><b id="crystal-stability">100%</b></div>
-              <div class="progress-track"><span id="crystal-stability-fill"></span></div>
-              <small class="stability-warning" id="crystal-warning">CRYSTAL CENTERED</small>
+              <div class="progress-track" id="stability-meter" role="progressbar" aria-label="Crystal stability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 percent"><span id="crystal-stability-fill" aria-hidden="true"></span></div>
+              <small class="stability-warning" id="crystal-warning" role="status" aria-live="polite" aria-atomic="true">CRYSTAL CENTERED</small>
             </div>
           </div>
-          <p class="game-message" id="game-message" aria-live="polite">Select a tower and tune its rotor to the target.</p>
+          <p class="game-message" id="game-message" aria-live="polite" aria-atomic="true">Select a tower and tune its rotor to the target.</p>
         </section>
 
         <section class="screen screen-pause" id="screen-pause" aria-labelledby="pause-title" hidden>
