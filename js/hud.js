@@ -84,6 +84,7 @@ export class HUD {
   }
 
   update(snapshot) {
+    this.screens['screen-game'].classList.toggle('is-level-two', snapshot.level === 2);
     const stageKey = `${snapshot.level}:${snapshot.stageNumber}:${snapshot.stageTitle}`;
     if (stageKey !== this.lastStageKey) {
       this.lastStageKey = stageKey;
@@ -131,7 +132,7 @@ export class HUD {
       this.stabilityWarning.textContent = snapshot.crystalWarning || 'CRYSTAL CENTERED';
       this.stabilityWarning.classList.toggle('is-warning', Boolean(snapshot.crystalWarning));
       this.stabilityReadout.hidden = false;
-      this.progressReadout.hidden = true;
+      this.progressReadout.hidden = false;
     } else {
       this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
       this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
