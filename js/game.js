@@ -47,6 +47,7 @@ export class Game {
     this.sceneOffsetY = 0;
     this.stageIndex = 0;
     this.level = 1;
+    this.levelTwoUnlocked = false;
     this.victoryTime = 0;
     this.windState = createWindState();
     this.crystal = createCrystalState();
@@ -86,6 +87,7 @@ export class Game {
     this.selectedIndex = 0;
     this.elapsed = 0;
     this.alignedTime = 0;
+    this.victoryTime = 0;
     this.message = 'Select a tower and tune its rotor to the target.';
     this.updateTowerReadings();
     this.resetSoundTracking();
@@ -110,9 +112,17 @@ export class Game {
 
   start() {
     if (this.state !== 'menu' && this.state !== 'instructions') return;
-    this.stageIndex = 0;
-    this.resetStage();
+    this.resetSession();
     this.setState('playing');
+  }
+
+  resetSession() {
+    this.stageIndex = 0;
+    this.levelTwoUnlocked = false;
+    this.windState = createWindState();
+    this.crystal = createCrystalState();
+    this.victoryTime = 0;
+    this.resetStage();
   }
 
   replayStage() {
@@ -145,15 +155,16 @@ export class Game {
   }
 
   showNextLevel() {
-    if (this.state !== 'levelComplete' || this.stageIndex !== LEVEL_ONE_STAGES.length - 1) return;
+    if (this.state !== 'levelComplete'
+      || !this.levelTwoUnlocked
+      || this.stageIndex !== LEVEL_ONE_STAGES.length - 1) return;
     this.resetLevelTwo();
     this.setState('level2');
   }
 
   goToMenu() {
     if (this.state === 'menu') return;
-    this.stageIndex = 0;
-    this.resetStage();
+    this.resetSession();
     this.setState('menu');
   }
 
@@ -173,10 +184,9 @@ export class Game {
   }
 
   setState(state) {
-    if (state !== this.state) {
-      if (state === 'level2victory') this.onSound('victory');
-      if (state === 'level2gameover') this.onSound('gameover');
-    }
+    if (state === this.state) return;
+    if (state === 'level2victory') this.onSound('victory');
+    if (state === 'level2gameover') this.onSound('gameover');
     this.state = state;
     this.onStateChange(state);
     this.publish();
@@ -256,7 +266,9 @@ export class Game {
           this.alignedTime += delta;
           this.message = 'Both gauges are aligned. Hold the harmony…';
           if (this.alignedTime >= ALIGN_DELAY) {
-            this.setState(this.stage.stage === 3 ? 'levelComplete' : 'complete');
+            const finalStage = this.stage.stage === LEVEL_ONE_STAGES.length;
+            if (finalStage) this.levelTwoUnlocked = true;
+            this.setState(finalStage ? 'levelComplete' : 'complete');
             this.message = 'The court is in harmony.';
           }
         } else {
