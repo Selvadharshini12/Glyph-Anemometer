@@ -36,7 +36,11 @@ export function connectControls(game, documentRef, canvas) {
   });
 
   window.addEventListener('keydown', (event) => {
+    if (isEditableTarget(event.target)) return;
+
     if (event.code === 'Space') {
+      if (hasVisibleButtonTarget(event.target)) return;
+      if (!['playing', 'level2', 'paused', 'level2paused'].includes(game.state)) return;
       event.preventDefault();
       if (event.repeat) return;
       if (game.state === 'playing' || game.state === 'level2') game.pause();
@@ -46,13 +50,15 @@ export function connectControls(game, documentRef, canvas) {
     }
 
     if (event.key.toLowerCase() === 'r') {
+      if (!['playing', 'paused', 'level2', 'level2paused'].includes(game.state)) return;
       event.preventDefault();
       if (event.repeat) return;
-      if (game.state === 'playing' || game.state === 'paused' || game.state === 'level2' || game.state === 'level2paused') game.restart();
+      game.restart();
       return;
     }
 
     if (game.state !== 'playing' && game.state !== 'level2') return;
+    if (event.repeat) return;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
       game.rotate(-1);
@@ -67,4 +73,15 @@ export function connectControls(game, documentRef, canvas) {
       game.selectNext(-1);
     }
   });
+}
+
+function isEditableTarget(target) {
+  return target instanceof Element
+    && (target.matches('input, textarea, select, [role="textbox"]') || target.isContentEditable);
+}
+
+function hasVisibleButtonTarget(target) {
+  if (!(target instanceof Element)) return false;
+  const button = target.closest('button');
+  return Boolean(button && button.getClientRects().length);
 }
