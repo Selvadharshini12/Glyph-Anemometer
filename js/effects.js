@@ -1,7 +1,29 @@
 const WIDTH = 1000;
 const HEIGHT = 620;
+const desertBackgrounds = new WeakMap();
 
 export function drawDesert(ctx, time) {
+  const canvas = ctx.canvas;
+  if (!canvas) {
+    drawDesertBackground(ctx);
+    drawDesertParticles(ctx, time);
+    return;
+  }
+
+  let background = desertBackgrounds.get(canvas);
+  if (!background) {
+    background = canvas.ownerDocument.createElement('canvas');
+    background.width = WIDTH;
+    background.height = HEIGHT;
+    drawDesertBackground(background.getContext('2d'));
+    desertBackgrounds.set(canvas, background);
+  }
+
+  ctx.drawImage(background, 0, 0);
+  drawDesertParticles(ctx, time);
+}
+
+function drawDesertBackground(ctx) {
   const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
   sky.addColorStop(0, '#d9af71');
   sky.addColorStop(.52, '#c59155');
@@ -41,7 +63,9 @@ export function drawDesert(ctx, time) {
     ctx.quadraticCurveTo(x + 25, y - 5, x + 61, y);
     ctx.stroke();
   }
+}
 
+function drawDesertParticles(ctx, time) {
   for (let i = 0; i < 23; i++) {
     const drift = (time * (7 + (i % 5) * 2) + i * 139) % (WIDTH + 40);
     const y = 90 + ((i * 71) % 420) + Math.sin(time * .55 + i) * 4;

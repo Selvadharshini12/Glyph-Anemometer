@@ -52,6 +52,7 @@ export class Game {
     this.crystal = createCrystalState();
     this.tuneStates = [];
     this.crystalWasCritical = false;
+    this.snapshot = null;
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
     this.resizeObserver.observe(canvas);
     this.resizeCanvas();
@@ -64,8 +65,15 @@ export class Game {
     const bounds = this.canvas.getBoundingClientRect();
     if (!bounds.width || !bounds.height) return;
     const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
-    this.canvas.width = Math.round(bounds.width * pixelRatio);
-    this.canvas.height = Math.round(bounds.height * pixelRatio);
+    const width = Math.round(bounds.width * pixelRatio);
+    const height = Math.round(bounds.height * pixelRatio);
+    if (this.canvas.width !== width || this.canvas.height !== height || !this.backdropGradient) {
+      if (this.canvas.width !== width) this.canvas.width = width;
+      if (this.canvas.height !== height) this.canvas.height = height;
+      this.backdropGradient = this.ctx.createLinearGradient(0, 0, 0, height);
+      this.backdropGradient.addColorStop(0, '#d9af71');
+      this.backdropGradient.addColorStop(1, '#a66f3d');
+    }
     this.sceneScale = Math.min(this.canvas.width / SCENE_WIDTH, this.canvas.height / SCENE_HEIGHT);
     this.sceneOffsetX = (this.canvas.width - SCENE_WIDTH * this.sceneScale) / 2;
     this.sceneOffsetY = (this.canvas.height - SCENE_HEIGHT * this.sceneScale) / 2;
@@ -79,6 +87,7 @@ export class Game {
     this.elapsed = 0;
     this.alignedTime = 0;
     this.message = 'Select a tower and tune its rotor to the target.';
+    this.updateTowerReadings();
     this.resetSoundTracking();
     this.publish();
   }
@@ -94,6 +103,7 @@ export class Game {
     this.alignedTime = 0;
     this.victoryTime = 0;
     this.message = 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
+    this.updateTowerReadings();
     this.resetSoundTracking();
     this.publish();
   }
@@ -186,11 +196,11 @@ export class Game {
     if (this.state !== 'playing' && this.state !== 'level2') return;
     const tower = this.selectedTower;
     tower.angle = wrapAngle(tower.angle + ROTOR_STEP * direction);
-    this.onSound('rotor');
-    const reading = this.level === 2
+    tower.reading = this.level === 2
       ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
       : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
-    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${reading} knots.`;
+    this.onSound('rotor');
+    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${tower.reading} knots.`;
     this.alignedTime = 0;
     this.publish();
   }
@@ -216,6 +226,7 @@ export class Game {
       this.elapsed += delta;
       if (this.level === 2) {
         updateWindState(this.windState, delta);
+        this.updateTowerReadings();
         updateCrystalState(this.crystal, this.towers, this.windState, delta);
         if (this.crystal.stability <= CRITICAL_CRYSTAL_STABILITY) {
           this.message = 'The crystal has lost its balance.';
@@ -274,37 +285,44 @@ export class Game {
   }
 
   resetSoundTracking() {
-    this.tuneStates = this.towers.map((tower) => this.isTowerInTune(tower));
+    this.tuneStates.length = this.towers.length;
+    for (let index = 0; index < this.towers.length; index++) {
+      this.tuneStates[index] = this.isTowerInTune(this.towers[index]);
+    }
     this.crystalWasCritical = this.level === 2 && this.crystal.stability < 35;
   }
 
   updateSoundTransitions() {
-    const nextTuneStates = this.towers.map((tower) => this.isTowerInTune(tower));
-    if (nextTuneStates.some((aligned, index) => aligned && !this.tuneStates[index])) {
-      this.onSound('target');
+    let newlyAligned = false;
+    for (let index = 0; index < this.towers.length; index++) {
+      const aligned = this.isTowerInTune(this.towers[index]);
+      if (aligned && !this.tuneStates[index]) newlyAligned = true;
+      this.tuneStates[index] = aligned;
     }
-    this.tuneStates = nextTuneStates;
+    if (newlyAligned) this.onSound('target');
 
     const crystalIsCritical = this.level === 2 && this.crystal.stability < 35;
     if (crystalIsCritical && !this.crystalWasCritical) this.onSound('warning');
     this.crystalWasCritical = crystalIsCritical;
   }
 
+  updateTowerReadings() {
+    for (const tower of this.towers) {
+      tower.reading = this.level === 2
+        ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
+        : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
+    }
+  }
+
   isTowerInTune(tower) {
-    const speed = this.level === 2
-      ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
-      : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
-    return speed === this.stage.targetSpeed;
+    return tower.reading === this.stage.targetSpeed;
   }
 
   draw() {
     const ctx = this.ctx;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
-    const backdrop = ctx.createLinearGradient(0, 0, 0, this.canvas.height);
-    backdrop.addColorStop(0, '#d9af71');
-    backdrop.addColorStop(1, '#a66f3d');
-    ctx.fillStyle = backdrop;
+    ctx.fillStyle = this.backdropGradient;
     ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
     ctx.setTransform(this.sceneScale, 0, 0, this.sceneScale, this.sceneOffsetX, this.sceneOffsetY);
     drawDesert(ctx, this.sceneTime);
@@ -348,32 +366,35 @@ export class Game {
 
   publish() {
     if (!this.onUpdate || !this.towers.length) return;
-    this.onUpdate({
-      targetSpeed: this.stage.targetSpeed,
-      elapsed: this.elapsed,
-      selectedName: this.selectedTower.name,
-      selectedAngle: Math.round(this.selectedTower.angle),
-      inTune: this.inTuneCount,
-      total: this.towers.length,
-      message: this.message,
-      stageNumber: this.level === 2 ? 2 : this.stage.stage,
-      stageTitle: this.level === 2 ? this.stage.title : this.stage.title,
-      level: this.level,
-      windDirection: this.level === 2 ? this.windState.direction.name : '',
-      windIntensity: this.level === 2 ? this.windState.intensity : 0,
-      windPhase: this.level === 2 ? this.windState.phase : '',
-      windWarning: this.level === 2 ? this.windState.warning : '',
-      crystalStability: this.level === 2 ? this.crystal.stability : 0,
-      crystalWarning: this.level === 2 ? this.crystal.warning : '',
-      towerReadings: this.towers.map((tower, index) => ({
-        name: tower.name,
-        speed: this.level === 2
-          ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
-          : windSpeedForAngle(tower.angle, this.stage.targetSpeed),
-        angle: Math.round(tower.angle),
-        selected: index === this.selectedIndex,
-      })),
-    });
+    if (!this.snapshot || this.snapshot.towerReadings.length !== this.towers.length) {
+      this.snapshot = { towerReadings: this.towers.map(() => ({})) };
+    }
+    const snapshot = this.snapshot;
+    snapshot.targetSpeed = this.stage.targetSpeed;
+    snapshot.elapsed = this.elapsed;
+    snapshot.selectedName = this.selectedTower.name;
+    snapshot.selectedAngle = Math.round(this.selectedTower.angle);
+    snapshot.inTune = this.inTuneCount;
+    snapshot.total = this.towers.length;
+    snapshot.message = this.message;
+    snapshot.stageNumber = this.level === 2 ? 2 : this.stage.stage;
+    snapshot.stageTitle = this.stage.title;
+    snapshot.level = this.level;
+    snapshot.windDirection = this.level === 2 ? this.windState.direction.name : '';
+    snapshot.windIntensity = this.level === 2 ? this.windState.intensity : 0;
+    snapshot.windPhase = this.level === 2 ? this.windState.phase : '';
+    snapshot.windWarning = this.level === 2 ? this.windState.warning : '';
+    snapshot.crystalStability = this.level === 2 ? this.crystal.stability : 0;
+    snapshot.crystalWarning = this.level === 2 ? this.crystal.warning : '';
+    for (let index = 0; index < this.towers.length; index++) {
+      const tower = this.towers[index];
+      const reading = snapshot.towerReadings[index];
+      reading.name = tower.name;
+      reading.speed = tower.reading;
+      reading.angle = Math.round(tower.angle);
+      reading.selected = index === this.selectedIndex;
+    }
+    this.onUpdate(snapshot);
   }
 
   get selectedTower() {
@@ -381,7 +402,11 @@ export class Game {
   }
 
   get inTuneCount() {
-    return this.towers.filter((tower) => this.isTowerInTune(tower)).length;
+    let count = 0;
+    for (const tower of this.towers) {
+      if (this.isTowerInTune(tower)) count++;
+    }
+    return count;
   }
 
   isSolved() {

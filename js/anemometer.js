@@ -5,9 +5,9 @@ export function drawTower(ctx, tower, index, selected, time, targetSpeed, windSt
   const x = tower.x;
   const baseY = 462;
   const rotorY = 286;
-  const speed = windState
+  const speed = tower.reading ?? (windState
     ? getEffectiveWindSpeed(tower, targetSpeed, windState)
-    : windSpeedForAngle(tower.angle, targetSpeed);
+    : windSpeedForAngle(tower.angle, targetSpeed));
 
   ctx.save();
   if (selected) {

@@ -47,8 +47,19 @@ export class HUD {
     this.stabilityReadout = documentRef.getElementById('stability-readout');
     this.progressReadout = documentRef.querySelector('.progress-readout');
     this.screenTransition = 0;
-    this.lastStageKey = '';
+    this.lastStageLevel = -1;
+    this.lastStageNumber = -1;
+    this.lastStageTitle = '';
     this.hasShownScreen = false;
+    this.lastElapsedSecond = -1;
+    this.lastCanvasDescriptionTime = -Infinity;
+    this.lastDescriptionLevel = -1;
+    this.lastDescriptionStage = -1;
+    this.lastDescriptionTarget = -1;
+    this.lastDescriptionTower = '';
+    this.lastDescriptionAngle = -1;
+    this.lastFooterMarkup = '';
+    this.lastCompletionCopy = '';
   }
 
   showScreen(state) {
@@ -84,75 +95,143 @@ export class HUD {
   }
 
   update(snapshot) {
-    this.screens['screen-game'].classList.toggle('is-level-two', snapshot.level === 2);
-    const stageKey = `${snapshot.level}:${snapshot.stageNumber}:${snapshot.stageTitle}`;
-    if (stageKey !== this.lastStageKey) {
-      this.lastStageKey = stageKey;
+    const gameScreen = this.screens['screen-game'];
+    const isLevelTwo = snapshot.level === 2;
+    if (gameScreen.classList.contains('is-level-two') !== isLevelTwo) {
+      gameScreen.classList.toggle('is-level-two', isLevelTwo);
+    }
+    const stageChanged = snapshot.level !== this.lastStageLevel
+      || snapshot.stageNumber !== this.lastStageNumber
+      || snapshot.stageTitle !== this.lastStageTitle;
+    if (stageChanged) {
+      this.lastStageLevel = snapshot.level;
+      this.lastStageNumber = snapshot.stageNumber;
+      this.lastStageTitle = snapshot.stageTitle;
       this.stageTitle.classList.remove('stage-title-enter');
       void this.stageTitle.offsetWidth;
       this.stageTitle.classList.add('stage-title-enter');
     }
-    this.target.textContent = String(snapshot.targetSpeed);
-    this.timer.textContent = formatTime(snapshot.elapsed);
-    this.selected.textContent = snapshot.selectedName.toUpperCase();
-    this.angle.textContent = `${String(snapshot.selectedAngle).padStart(3, '0')}°`;
-    this.progressLabel.textContent = `${snapshot.inTune} / ${snapshot.total} IN TUNE`;
-    this.progressFill.style.width = `${(snapshot.inTune / snapshot.total) * 100}%`;
-    this.progressMeter.setAttribute('aria-valuenow', String(snapshot.inTune));
-    this.progressMeter.setAttribute('aria-valuemax', String(snapshot.total));
-    this.progressMeter.setAttribute('aria-valuetext', `${snapshot.inTune} of ${snapshot.total} tower gauges aligned`);
-    this.message.textContent = snapshot.message;
-    const towerSummary = snapshot.towerReadings
-      .map((tower) => `${tower.name}: ${tower.speed} knots, rotor ${tower.angle} degrees${tower.selected ? ', selected' : ''}`)
-      .join('; ');
+    updateText(this.target, snapshot.targetSpeed);
+    const elapsedSecond = Math.floor(snapshot.elapsed);
+    if (elapsedSecond !== this.lastElapsedSecond) {
+      this.lastElapsedSecond = elapsedSecond;
+      updateText(this.timer, formatTime(snapshot.elapsed));
+    }
+    updateText(this.selected, snapshot.selectedName.toUpperCase());
+    updateText(this.angle, `${String(snapshot.selectedAngle).padStart(3, '0')}°`);
+    updateText(this.progressLabel, `${snapshot.inTune} / ${snapshot.total} IN TUNE`);
+    updateStyle(this.progressFill, 'width', `${(snapshot.inTune / snapshot.total) * 100}%`);
+    updateAttribute(this.progressMeter, 'aria-valuenow', snapshot.inTune);
+    updateAttribute(this.progressMeter, 'aria-valuemax', snapshot.total);
+    updateAttribute(this.progressMeter, 'aria-valuetext', `${snapshot.inTune} of ${snapshot.total} tower gauges aligned`);
+    updateText(this.message, snapshot.message);
+    this.updateCanvasDescription(snapshot);
+    const footerMarkup = isLevelTwo
+      ? 'ANEMOMETERS <i>×</i> 04 <b>·</b> TARGET <strong>60 KN</strong>'
+      : `ANEMOMETERS <i>×</i> 02 <b>·</b> TARGET <strong>${snapshot.targetSpeed} KN</strong>`;
+    if (footerMarkup !== this.lastFooterMarkup) {
+      this.lastFooterMarkup = footerMarkup;
+      this.footerAnemometers.innerHTML = footerMarkup;
+    }
+    updateText(this.stageIndex, isLevelTwo ? 'II' : String(snapshot.stageNumber).padStart(2, '0'));
+    updateText(this.stageTitle, snapshot.stageTitle.toUpperCase());
+    if (isLevelTwo) {
+      updateText(this.stageSubtitle, 'LEVEL II · FOUNDATION');
+      updateHidden(this.windPanel, false);
+      updateText(this.windDirection, snapshot.windDirection);
+      updateText(this.windIntensity, `${snapshot.windIntensity} · ${snapshot.windPhase}`);
+      updateText(this.windWarning, snapshot.windWarning || 'WIND WINDOW STABLE');
+      toggleClass(this.windWarning, 'is-warning', Boolean(snapshot.windWarning));
+      updateText(this.stabilityValue, `${snapshot.crystalStability}%`);
+      updateStyle(this.stabilityFill, 'width', `${snapshot.crystalStability}%`);
+      updateAttribute(this.stabilityMeter, 'aria-valuenow', snapshot.crystalStability);
+      updateAttribute(this.stabilityMeter, 'aria-valuetext', `${snapshot.crystalStability} percent`);
+      toggleClass(this.stabilityFill, 'is-critical', snapshot.crystalStability < 35);
+      updateText(this.stabilityWarning, snapshot.crystalWarning || 'CRYSTAL CENTERED');
+      toggleClass(this.stabilityWarning, 'is-warning', Boolean(snapshot.crystalWarning));
+      updateHidden(this.stabilityReadout, false);
+      updateHidden(this.progressReadout, false);
+    } else {
+      updateText(this.stageSubtitle, `LEVEL I · STAGE ${snapshot.stageNumber}`);
+      updateHidden(this.windPanel, true);
+      updateHidden(this.stabilityReadout, true);
+      updateHidden(this.progressReadout, false);
+    }
+    updateText(this.footerTarget, `${snapshot.targetSpeed} KN`);
+    updateText(this.menuStage, isLevelTwo ? 'LEVEL II' : `STAGE ${String(snapshot.stageNumber).padStart(2, '0')}`);
+    updateText(this.completeEyebrow.lastChild, ' THE COURT IS IN HARMONY');
+    const completionCopy = `Both instruments sing at <b>${snapshot.targetSpeed} knots</b>.<br>Stage ${snapshot.stageNumber} is complete.`;
+    if (completionCopy !== this.lastCompletionCopy) {
+      this.lastCompletionCopy = completionCopy;
+      this.completeCopy.innerHTML = completionCopy;
+    }
+    updateText(this.completeReplay, `Replay stage ${snapshot.stageNumber}`);
+    const hideNext = snapshot.stageNumber >= 3;
+    updateHidden(this.completeNext, hideNext);
+  }
+
+  updateCanvasDescription(snapshot) {
+    let selectedTower = null;
+    for (const tower of snapshot.towerReadings) {
+      if (tower.selected) {
+        selectedTower = tower;
+        break;
+      }
+    }
+    const selectedName = selectedTower ? selectedTower.name : '';
+    const selectedAngle = selectedTower ? selectedTower.angle : -1;
+    const selectionChanged = snapshot.level !== this.lastDescriptionLevel
+      || snapshot.stageNumber !== this.lastDescriptionStage
+      || snapshot.targetSpeed !== this.lastDescriptionTarget
+      || selectedName !== this.lastDescriptionTower
+      || selectedAngle !== this.lastDescriptionAngle;
+    if (!selectionChanged
+      && snapshot.elapsed >= this.lastCanvasDescriptionTime
+      && snapshot.elapsed - this.lastCanvasDescriptionTime < 1) return;
+
+    this.lastDescriptionLevel = snapshot.level;
+    this.lastDescriptionStage = snapshot.stageNumber;
+    this.lastDescriptionTarget = snapshot.targetSpeed;
+    this.lastDescriptionTower = selectedName;
+    this.lastDescriptionAngle = selectedAngle;
+    this.lastCanvasDescriptionTime = snapshot.elapsed;
+    let towerSummary = '';
+    for (let index = 0; index < snapshot.towerReadings.length; index++) {
+      const tower = snapshot.towerReadings[index];
+      if (index) towerSummary += '; ';
+      towerSummary += `${tower.name}: ${tower.speed} knots, rotor ${tower.angle} degrees${tower.selected ? ', selected' : ''}`;
+    }
     const windSummary = snapshot.level === 2
       ? ` Wind ${snapshot.windDirection}, intensity ${snapshot.windIntensity}, ${snapshot.windPhase}. Crystal stability ${snapshot.crystalStability} percent.`
       : '';
-    this.canvas.setAttribute(
+    updateAttribute(
+      this.canvas,
       'aria-label',
       `Level ${snapshot.level} desert court. Target wind speed ${snapshot.targetSpeed} knots. ${towerSummary}.${windSummary} Use Up and Down arrows to select a tower and Left and Right arrows or the plus and minus buttons to adjust its rotor.`,
     );
-    this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
-    this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
-    if (snapshot.level === 2) {
-      this.stageIndex.textContent = 'II';
-      this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
-      this.stageSubtitle.textContent = 'LEVEL II · FOUNDATION';
-      this.footerAnemometers.innerHTML = 'ANEMOMETERS <i>×</i> 04 <b>·</b> TARGET <strong>60 KN</strong>';
-      this.windPanel.hidden = false;
-      this.windDirection.textContent = snapshot.windDirection;
-      this.windIntensity.textContent = `${snapshot.windIntensity} · ${snapshot.windPhase}`;
-      this.windWarning.textContent = snapshot.windWarning || 'WIND WINDOW STABLE';
-      this.windWarning.classList.toggle('is-warning', Boolean(snapshot.windWarning));
-      this.stabilityValue.textContent = `${snapshot.crystalStability}%`;
-      this.stabilityFill.style.width = `${snapshot.crystalStability}%`;
-      this.stabilityMeter.setAttribute('aria-valuenow', String(snapshot.crystalStability));
-      this.stabilityMeter.setAttribute('aria-valuetext', `${snapshot.crystalStability} percent`);
-      this.stabilityFill.classList.toggle('is-critical', snapshot.crystalStability < 35);
-      this.stabilityWarning.textContent = snapshot.crystalWarning || 'CRYSTAL CENTERED';
-      this.stabilityWarning.classList.toggle('is-warning', Boolean(snapshot.crystalWarning));
-      this.stabilityReadout.hidden = false;
-      this.progressReadout.hidden = false;
-    } else {
-      this.stageIndex.textContent = String(snapshot.stageNumber).padStart(2, '0');
-      this.stageTitle.textContent = snapshot.stageTitle.toUpperCase();
-      this.stageSubtitle.textContent = `LEVEL I · STAGE ${snapshot.stageNumber}`;
-      this.footerAnemometers.innerHTML = `ANEMOMETERS <i>×</i> 02 <b>·</b> TARGET <strong>${snapshot.targetSpeed} KN</strong>`;
-      this.windPanel.hidden = true;
-      this.stabilityReadout.hidden = true;
-      this.progressReadout.hidden = false;
-    }
-    this.footerTarget.textContent = `${snapshot.targetSpeed} KN`;
-    if (snapshot.level === 2) {
-      this.menuStage.textContent = 'LEVEL II';
-    } else {
-      this.menuStage.textContent = `STAGE ${String(snapshot.stageNumber).padStart(2, '0')}`;
-    }
-    this.completeEyebrow.lastChild.textContent = ' THE COURT IS IN HARMONY';
-    this.completeCopy.innerHTML = `Both instruments sing at <b>${snapshot.targetSpeed} knots</b>.<br>Stage ${snapshot.stageNumber} is complete.`;
-    this.completeReplay.textContent = `Replay stage ${snapshot.stageNumber}`;
-    this.completeNext.hidden = snapshot.stageNumber >= 3;
   }
+}
+
+function updateText(element, value) {
+  const text = String(value);
+  if (element.textContent !== text) element.textContent = text;
+}
+
+function updateAttribute(element, name, value) {
+  const attribute = String(value);
+  if (element.getAttribute(name) !== attribute) element.setAttribute(name, attribute);
+}
+
+function updateStyle(element, property, value) {
+  if (element.style[property] !== value) element.style[property] = value;
+}
+
+function toggleClass(element, name, enabled) {
+  if (element.classList.contains(name) !== enabled) element.classList.toggle(name, enabled);
+}
+
+function updateHidden(element, hidden) {
+  if (element.hidden !== hidden) element.hidden = hidden;
 }
 
 function formatTime(seconds) {

@@ -68,14 +68,17 @@ export function drawWind(ctx, time, towers, targetSpeed, windState) {
   ctx.save();
   const gustStrength = visualGustStrength(windState);
   const gustCount = 15 + Math.round(gustStrength * 13);
+  const directionX = windState ? windState.direction.x : 1;
+  const directionY = windState ? windState.direction.z : 0;
+  const gustSpeed = 47 + gustStrength * 34;
+  const particleSpeed = 12 + gustStrength * 42;
+  const gustIntensity = windState ? windState.intensity : 0;
+  const particleOpacity = .1 + gustStrength * .23;
   for (let i = 0; i < gustCount; i++) {
     const y = 212 + i * 14 + Math.sin(time * .7 + i * .8) * 6;
-    const speed = 47 + gustStrength * 34;
-    const travel = (time * speed + i * 113) % 1120;
-    const directionX = windState ? windState.direction.x : 1;
-    const directionY = windState ? windState.direction.z : 0;
+    const travel = (time * gustSpeed + i * 113) % 1120;
     const x = directionX < 0 ? 1120 - travel : travel - 80;
-    const length = 30 + (i % 4) * 17 + (windState?.intensity || 0) * .7;
+    const length = 30 + (i % 4) * 17 + gustIntensity * .7;
     const opacity = .07 + gustStrength * .2 + (i % 3) * .018;
     ctx.strokeStyle = `rgba(115, 238, 225, ${opacity})`;
     ctx.lineWidth = i % 4 === 0 ? 2 : 1;
@@ -92,23 +95,20 @@ export function drawWind(ctx, time, towers, targetSpeed, windState) {
     ctx.stroke();
   }
 
-  const directionX = windState ? windState.direction.x : 1;
-  const directionY = windState ? windState.direction.z : 0;
   for (let i = 0; i < 32; i++) {
-    const speed = 12 + gustStrength * 42;
-    const driftX = positiveModulo(i * 73 + time * speed * directionX, 1060);
-    const driftY = positiveModulo(i * 47 + time * speed * directionY, 620);
+    const driftX = positiveModulo(i * 73 + time * particleSpeed * directionX, 1060);
+    const driftY = positiveModulo(i * 47 + time * particleSpeed * directionY, 620);
     const x = directionX < 0 ? 1060 - driftX : driftX - 30;
     const y = 205 + (driftY % 300);
     const radius = .6 + (i % 4) * .35 + gustStrength * .45;
-    ctx.fillStyle = `rgba(255, 224, 169, ${.1 + gustStrength * .23})`;
+    ctx.fillStyle = `rgba(255, 224, 169, ${particleOpacity})`;
     ctx.beginPath();
     ctx.ellipse(x, y, radius * (1 + gustStrength), radius, Math.atan2(directionY, directionX), 0, Math.PI * 2);
     ctx.fill();
   }
 
   for (const tower of towers) {
-    const speed = getEffectiveWindSpeed(tower, targetSpeed, windState);
+    const speed = tower.reading ?? getEffectiveWindSpeed(tower, targetSpeed, windState);
     const arc = Math.max(.18, speed / 60);
     const radius = 38 + arc * 16;
     const pulse = .5 + Math.sin(time * 2.1 + tower.x) * .12;
