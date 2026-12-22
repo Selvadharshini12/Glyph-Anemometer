@@ -1,7 +1,9 @@
-export function connectControls(game, documentRef, canvas) {
+export function connectControls(game, documentRef, canvas, sound) {
   const bindStateAction = (id, allowedStates, action) => {
     documentRef.getElementById(id).addEventListener('click', () => {
       if (!allowedStates.includes(game.state)) return;
+      sound.unlock();
+      sound.play('button');
       action();
     });
   };
@@ -27,11 +29,23 @@ export function connectControls(game, documentRef, canvas) {
   bindStateAction('level2-victory-replay', ['level2victory'], () => game.restart());
   bindStateAction('level2-victory-menu', ['level2victory'], () => game.goToMenu());
 
+  documentRef.getElementById('sound-toggle').addEventListener('click', () => {
+    sound.toggle();
+    if (sound.enabled) {
+      sound.unlock();
+      sound.play('button');
+    }
+  });
+
   documentRef.querySelectorAll('[data-step]').forEach((button) => {
-    button.addEventListener('click', () => game.rotate(Number(button.dataset.step)));
+    button.addEventListener('click', () => {
+      sound.unlock();
+      game.rotate(Number(button.dataset.step));
+    });
   });
 
   canvas.addEventListener('click', (event) => {
+    if (game.state === 'playing' || game.state === 'level2') sound.unlock();
     game.selectAtCanvasPoint(event.clientX, event.clientY);
   });
 
@@ -43,6 +57,8 @@ export function connectControls(game, documentRef, canvas) {
       if (!['playing', 'level2', 'paused', 'level2paused'].includes(game.state)) return;
       event.preventDefault();
       if (event.repeat) return;
+      sound.unlock();
+      sound.play('button');
       if (game.state === 'playing' || game.state === 'level2') game.pause();
       else if (game.state === 'paused') game.resume();
       else if (game.state === 'level2paused') game.resume();
@@ -53,6 +69,8 @@ export function connectControls(game, documentRef, canvas) {
       if (!['playing', 'paused', 'level2', 'level2paused'].includes(game.state)) return;
       event.preventDefault();
       if (event.repeat) return;
+      sound.unlock();
+      sound.play('button');
       game.restart();
       return;
     }
@@ -61,15 +79,19 @@ export function connectControls(game, documentRef, canvas) {
     if (event.repeat) return;
     if (event.key === 'ArrowLeft') {
       event.preventDefault();
+      sound.unlock();
       game.rotate(-1);
     } else if (event.key === 'ArrowRight') {
       event.preventDefault();
+      sound.unlock();
       game.rotate(1);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
+      sound.unlock();
       game.selectNext(1);
     } else if (event.key === 'ArrowDown') {
       event.preventDefault();
+      sound.unlock();
       game.selectNext(-1);
     }
   });

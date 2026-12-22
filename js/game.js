@@ -13,13 +13,14 @@ const MIN_VICTORY_STABILITY = 70;
 const VICTORY_HOLD = 1.2;
 
 export class Game {
-  constructor(canvas, onStateChange, onUpdate) {
+  constructor(canvas, onStateChange, onUpdate, onSound = () => {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     if (!this.ctx) throw new Error('Canvas 2D rendering is not available in this browser.');
 
     this.onStateChange = onStateChange;
     this.onUpdate = onUpdate;
+    this.onSound = onSound;
     this.state = 'menu';
     this.towers = [];
     this.selectedIndex = 0;
@@ -35,6 +36,8 @@ export class Game {
     this.victoryTime = 0;
     this.windState = createWindState();
     this.crystal = createCrystalState();
+    this.tuneStates = [];
+    this.crystalWasCritical = false;
     this.resizeObserver = new ResizeObserver(() => this.resizeCanvas());
     this.resizeObserver.observe(canvas);
     this.resizeCanvas();
@@ -62,6 +65,7 @@ export class Game {
     this.elapsed = 0;
     this.alignedTime = 0;
     this.message = 'Select a tower and tune its rotor to the target.';
+    this.resetSoundTracking();
     this.publish();
   }
 
@@ -76,6 +80,7 @@ export class Game {
     this.alignedTime = 0;
     this.victoryTime = 0;
     this.message = 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
+    this.resetSoundTracking();
     this.publish();
   }
 
@@ -144,6 +149,10 @@ export class Game {
   }
 
   setState(state) {
+    if (state !== this.state) {
+      if (state === 'level2victory') this.onSound('victory');
+      if (state === 'level2gameover') this.onSound('gameover');
+    }
     this.state = state;
     this.onStateChange(state);
     this.publish();
@@ -163,6 +172,7 @@ export class Game {
     if (this.state !== 'playing' && this.state !== 'level2') return;
     const tower = this.selectedTower;
     tower.angle = wrapAngle(tower.angle + ROTOR_STEP * direction);
+    this.onSound('rotor');
     const reading = this.level === 2
       ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
       : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
@@ -232,6 +242,7 @@ export class Game {
         }
       }
     }
+    if (this.state === 'playing' || this.state === 'level2') this.updateSoundTransitions();
     this.draw();
     this.publish();
   }
@@ -242,6 +253,30 @@ export class Game {
       const difference = ((tower.angle - tower.visualAngle + 540) % 360) - 180;
       tower.visualAngle = wrapAngle(tower.visualAngle + difference * blend);
     }
+  }
+
+  resetSoundTracking() {
+    this.tuneStates = this.towers.map((tower) => this.isTowerInTune(tower));
+    this.crystalWasCritical = this.level === 2 && this.crystal.stability < 35;
+  }
+
+  updateSoundTransitions() {
+    const nextTuneStates = this.towers.map((tower) => this.isTowerInTune(tower));
+    if (nextTuneStates.some((aligned, index) => aligned && !this.tuneStates[index])) {
+      this.onSound('target');
+    }
+    this.tuneStates = nextTuneStates;
+
+    const crystalIsCritical = this.level === 2 && this.crystal.stability < 35;
+    if (crystalIsCritical && !this.crystalWasCritical) this.onSound('warning');
+    this.crystalWasCritical = crystalIsCritical;
+  }
+
+  isTowerInTune(tower) {
+    const speed = this.level === 2
+      ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
+      : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
+    return speed === this.stage.targetSpeed;
   }
 
   draw() {
@@ -320,12 +355,7 @@ export class Game {
   }
 
   get inTuneCount() {
-    return this.towers.filter((tower) => {
-      const speed = this.level === 2
-        ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
-        : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
-      return speed === this.stage.targetSpeed;
-    }).length;
+    return this.towers.filter((tower) => this.isTowerInTune(tower)).length;
   }
 
   isSolved() {
