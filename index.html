@@ -90,7 +90,7 @@
             <div class="level2-wind-panel" id="level2-wind-panel" role="group" aria-label="Level 2 wind conditions" hidden>
               <div><small>WIND</small><b id="wind-direction">EAST</b></div>
               <div><small>INTENSITY</small><b id="wind-intensity">4 · CALM</b></div>
-              <div class="wind-warning" id="wind-warning" role="status" aria-live="polite" aria-atomic="true">WIND WINDOW STABLE</div>
+              <div class="wind-warning" id="wind-warning" aria-live="off">WIND WINDOW STABLE</div>
             </div>
             <button class="icon-button" id="pause-button" type="button" aria-label="Pause game" title="Pause (Space)">Ⅱ</button>
           </div>
@@ -109,10 +109,10 @@
             <div class="stability-readout" id="stability-readout" hidden>
               <div><small>CRYSTAL STABILITY</small><b id="crystal-stability">100%</b></div>
               <div class="progress-track" id="stability-meter" role="progressbar" aria-label="Crystal stability" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-valuetext="100 percent"><span id="crystal-stability-fill" aria-hidden="true"></span></div>
-              <small class="stability-warning" id="crystal-warning" role="status" aria-live="polite" aria-atomic="true">CRYSTAL CENTERED</small>
+              <small class="stability-warning" id="crystal-warning" aria-live="off">CRYSTAL CENTERED</small>
             </div>
           </div>
-          <p class="game-message" id="game-message" aria-live="polite" aria-atomic="true">Select a tower and tune its rotor to the target.</p>
+          <p class="game-message" id="game-message" aria-live="off">Select a tower and tune its rotor to the target.</p>
         </section>
 
         <section class="screen screen-pause" id="screen-pause" aria-labelledby="pause-title" hidden>
@@ -127,11 +127,10 @@
             </div>
           </div>
         </section>
-
         <section class="screen screen-complete" id="screen-complete" aria-labelledby="complete-title" hidden>
           <div class="modal-card completion-card">
             <p class="eyebrow"><span class="eyebrow-line"></span> THE COURT IS IN HARMONY</p>
-            <h2 id="complete-title">A fine<br><em>beginning.</em></h2>
+            <h2 id="complete-title"><span id="complete-title-lead">A fine</span><br><em id="complete-title-accent">beginning.</em></h2>
             <p class="screen-copy">Both instruments sing at <b>40 knots</b>.<br>Stage 1 is complete.</p>
             <div class="completion-seal" aria-hidden="true">✦</div>
             <div class="modal-actions">
@@ -169,11 +168,11 @@
           </div>
         </section>
 
-        <section class="screen screen-complete" id="screen-level2-gameover" aria-labelledby="level2-gameover-title" hidden>
+        <section class="screen screen-complete screen-gameover" id="screen-level2-gameover" aria-labelledby="level2-gameover-title" hidden>
           <div class="modal-card">
             <p class="eyebrow"><span class="eyebrow-line"></span> THE CRYSTAL HAS FALLEN</p>
             <h2 id="level2-gameover-title">Balance<br><em>lost.</em></h2>
-            <p class="screen-copy">The crystal stability reached a critical level.<br>Reset the court and try again.</p>
+            <p class="screen-copy">Critical crystal stability ended the trial.<br>Rebalance the four gauges and crystal to try again.</p>
             <div class="modal-actions">
               <button class="button button-primary" id="level2-gameover-restart" type="button">Restart <span aria-hidden="true">↗</span></button>
               <button class="button button-quiet" id="level2-gameover-menu" type="button">Main Menu</button>
@@ -181,7 +180,7 @@
           </div>
         </section>
 
-        <section class="screen screen-complete" id="screen-level2-victory" aria-labelledby="level2-victory-title" hidden>
+        <section class="screen screen-complete screen-victory" id="screen-level2-victory" aria-labelledby="level2-victory-title" hidden>
           <div class="modal-card completion-card">
             <p class="eyebrow"><span class="eyebrow-line"></span> LEVEL II · COMPLETE</p>
             <h2 id="level2-victory-title">Four winds,<br><em>one song.</em></h2>
@@ -194,6 +193,8 @@
           </div>
         </section>
       </section>
+
+      <p class="visually-hidden" id="game-announcer" role="status" aria-live="polite" aria-atomic="true"></p>
 
       <footer class="footer">
         <span>FIELD JOURNAL <b>·</b> WIND STUDY Nº 01</span>

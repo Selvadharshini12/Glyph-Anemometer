@@ -26,12 +26,15 @@ export class HUD {
     this.progressFill = documentRef.getElementById('progress-fill');
     this.progressMeter = documentRef.getElementById('progress-meter');
     this.message = documentRef.getElementById('game-message');
+    this.announcer = documentRef.getElementById('game-announcer');
     this.stageIndex = documentRef.querySelector('.stage-index');
     this.stageTitle = documentRef.querySelector('.stage-label b');
     this.stageSubtitle = documentRef.querySelector('.stage-label small');
     this.footerTarget = documentRef.querySelector('.footer strong');
     this.completeEyebrow = documentRef.querySelector('.completion-card .eyebrow');
     this.completeCopy = documentRef.querySelector('.completion-card .screen-copy');
+    this.completeTitleLead = documentRef.getElementById('complete-title-lead');
+    this.completeTitleAccent = documentRef.getElementById('complete-title-accent');
     this.completeReplay = documentRef.getElementById('complete-replay');
     this.completeNext = documentRef.getElementById('complete-next');
     this.menuStage = documentRef.querySelector('.menu-foot span:last-child');
@@ -61,9 +64,25 @@ export class HUD {
     this.lastDescriptionAngle = -1;
     this.lastFooterMarkup = '';
     this.lastCompletionCopy = '';
+    this.currentState = null;
+    this.lastAnnouncedStageKey = '';
+    this.lastTerminalAnnouncement = '';
+    this.lastSelectedTower = '';
+    this.lastSelectedAngle = -1;
+    this.lastGaugeStates = new Map();
+    this.lastGaugeAnnouncementTime = -Infinity;
+    this.lastGameplayElapsed = 0;
+    this.lastWindWarning = '';
+    this.crystalWarningTier = 0;
   }
 
   showScreen(state) {
+    this.currentState = state;
+    if (state === 'menu' || state === 'instructions') {
+      this.lastAnnouncedStageKey = '';
+      this.lastTerminalAnnouncement = '';
+      updateText(this.announcer, '');
+    }
     const shouldMoveFocus = this.hasShownScreen;
     this.hasShownScreen = true;
     const visible = {
@@ -127,6 +146,11 @@ export class HUD {
     updateAttribute(this.progressMeter, 'aria-valuemax', snapshot.total);
     updateAttribute(this.progressMeter, 'aria-valuetext', `${snapshot.inTune} of ${snapshot.total} tower gauges aligned`);
     updateText(this.message, snapshot.message);
+    toggleClass(this.message, 'is-success', snapshot.inTune === snapshot.total);
+    toggleClass(this.message, 'is-warning', Boolean(snapshot.windWarning || snapshot.crystalWarning));
+    toggleClass(this.message, 'is-critical', snapshot.level === 2 && snapshot.crystalStability <= 35);
+    toggleClass(this.windWarning, 'is-danger', snapshot.windPhase === 'GUST');
+    toggleClass(this.stabilityWarning, 'is-critical', snapshot.level === 2 && snapshot.crystalStability <= 35);
     this.updateCanvasDescription(snapshot);
     const footerMarkup = isLevelTwo
       ? 'ANEMOMETERS <i>×</i> 04 <b>·</b> TARGET <strong>60 KN</strong>'
@@ -161,15 +185,153 @@ export class HUD {
     }
     updateText(this.footerTarget, `${snapshot.targetSpeed} KN`);
     updateText(this.menuStage, isLevelTwo ? 'LEVEL II' : `STAGE ${String(snapshot.stageNumber).padStart(2, '0')}`);
-    updateText(this.completeEyebrow.lastChild, ' THE COURT IS IN HARMONY');
-    const completionCopy = `Both instruments sing at <b>${snapshot.targetSpeed} knots</b>.<br>Stage ${snapshot.stageNumber} is complete.`;
-    if (completionCopy !== this.lastCompletionCopy) {
-      this.lastCompletionCopy = completionCopy;
-      this.completeCopy.innerHTML = completionCopy;
+    if (!isLevelTwo) {
+      updateText(this.completeEyebrow.lastChild, ` LEVEL I · STAGE ${snapshot.stageNumber} COMPLETE`);
+      updateText(this.completeTitleLead, `Stage ${snapshot.stageNumber}`);
+      updateText(this.completeTitleAccent, 'complete.');
+      const nextStageCopy = snapshot.nextTargetSpeed
+        ? `<br>Next: Stage ${snapshot.stageNumber + 1} — target ${snapshot.nextTargetSpeed} knots.`
+        : '';
+      const completionCopy = `Both tower gauges held at <b>${snapshot.targetSpeed} knots</b>.<br>Stage ${snapshot.stageNumber} is complete.${nextStageCopy}`;
+      if (completionCopy !== this.lastCompletionCopy) {
+        this.lastCompletionCopy = completionCopy;
+        this.completeCopy.innerHTML = completionCopy;
+      }
+      updateText(this.completeReplay, `Replay Stage ${snapshot.stageNumber}`);
+      if (snapshot.nextTargetSpeed) {
+        updateText(this.completeNext, `Continue to Stage ${snapshot.stageNumber + 1}`);
+      }
+      updateHidden(this.completeNext, snapshot.stageNumber >= 3);
     }
-    updateText(this.completeReplay, `Replay stage ${snapshot.stageNumber}`);
-    const hideNext = snapshot.stageNumber >= 3;
-    updateHidden(this.completeNext, hideNext);
+    this.announceFeedback(snapshot);
+  }
+
+  announceFeedback(snapshot) {
+    const messages = [];
+    const state = this.currentState;
+    const activeGameplay = (state === 'playing' && snapshot.level === 1)
+      || (state === 'level2' && snapshot.level === 2);
+
+    if (activeGameplay) {
+      this.lastTerminalAnnouncement = '';
+      const stageKey = `${snapshot.level}:${snapshot.stageNumber}`;
+      if (stageKey !== this.lastAnnouncedStageKey) {
+        this.lastAnnouncedStageKey = stageKey;
+        messages.push(snapshot.level === 1
+          ? `Stage ${snapshot.stageNumber} begins. Match both gauges to ${snapshot.targetSpeed} knots.`
+          : `Level 2 begins. Match all four gauges to ${snapshot.targetSpeed} knots and keep the crystal balanced.`);
+        this.lastSelectedTower = snapshot.selectedName;
+        this.lastSelectedAngle = snapshot.selectedAngle;
+        this.lastGaugeStates = new Map(snapshot.towerReadings.map((tower) => [
+          tower.name,
+          tower.speed === snapshot.targetSpeed,
+        ]));
+        this.lastGaugeAnnouncementTime = -Infinity;
+        this.lastGameplayElapsed = snapshot.elapsed;
+        this.lastWindWarning = '';
+        this.crystalWarningTier = 0;
+      } else if (snapshot.elapsed === 0 && this.lastGameplayElapsed > 0) {
+        messages.push(snapshot.level === 1
+          ? `Stage ${snapshot.stageNumber} restarted. Match both gauges to ${snapshot.targetSpeed} knots.`
+          : `Level 2 restarted. Match all four gauges to ${snapshot.targetSpeed} knots and protect the crystal.`);
+        this.resetFeedbackBaseline(snapshot);
+      } else {
+        const selectedTower = snapshot.towerReadings.find((tower) => tower.selected);
+        const rotorChanged = selectedTower
+          && selectedTower.name === this.lastSelectedTower
+          && selectedTower.angle !== this.lastSelectedAngle;
+        const selectionChanged = selectedTower && selectedTower.name !== this.lastSelectedTower;
+        const newlyAligned = [];
+        for (const tower of snapshot.towerReadings) {
+          const aligned = tower.speed === snapshot.targetSpeed;
+          if (aligned && !this.lastGaugeStates.get(tower.name)) newlyAligned.push(tower);
+          this.lastGaugeStates.set(tower.name, aligned);
+        }
+
+        if (rotorChanged && selectedTower) {
+          const selectedAligned = selectedTower.speed === snapshot.targetSpeed;
+          messages.push(selectedAligned
+            ? `${selectedTower.name} reached ${snapshot.targetSpeed} knots at ${selectedTower.angle} degrees. ${snapshot.inTune} of ${snapshot.total} gauges are in tune.`
+            : `${selectedTower.name} rotor is at ${selectedTower.angle} degrees: ${selectedTower.speed} knots, target ${snapshot.targetSpeed}.`);
+          if (selectedAligned) this.lastGaugeAnnouncementTime = snapshot.elapsed;
+        }
+
+        for (const tower of newlyAligned) {
+          if (rotorChanged && tower.name === selectedTower.name) continue;
+          if (snapshot.elapsed - this.lastGaugeAnnouncementTime < 1.5) continue;
+          messages.push(`${tower.name} reached ${snapshot.targetSpeed} knots. ${snapshot.inTune} of ${snapshot.total} gauges are in tune.`);
+          this.lastGaugeAnnouncementTime = snapshot.elapsed;
+        }
+
+        if (selectionChanged && !rotorChanged && newlyAligned.length === 0 && selectedTower) {
+          messages.push(`Selected ${selectedTower.name}. Reading ${selectedTower.speed} knots; target ${snapshot.targetSpeed}.`);
+        }
+        if (selectedTower) {
+          this.lastSelectedTower = selectedTower.name;
+          this.lastSelectedAngle = selectedTower.angle;
+        }
+        this.lastGameplayElapsed = snapshot.elapsed;
+      }
+
+      if (snapshot.level === 2) this.announceLevelTwoWarnings(snapshot, messages);
+    } else if (['complete', 'levelComplete', 'level2victory', 'level2gameover'].includes(state)) {
+      if (state !== this.lastTerminalAnnouncement) {
+        if (state === 'complete') {
+          messages.push(snapshot.nextTargetSpeed
+            ? `Stage ${snapshot.stageNumber} complete. Both gauges held at ${snapshot.targetSpeed} knots. Continue to Stage ${snapshot.stageNumber + 1}, target ${snapshot.nextTargetSpeed} knots, or replay this stage.`
+            : `Stage ${snapshot.stageNumber} complete. Both gauges held at ${snapshot.targetSpeed} knots.`);
+        } else if (state === 'levelComplete') {
+          messages.push('All three Level 1 stages complete. Level 2 is unlocked. Choose Next Level to enter the four-tower court.');
+        } else if (state === 'level2victory') {
+          messages.push('Level 2 victory. All four gauges are aligned and the crystal is stable.');
+        } else {
+          messages.push(`Game Over. Crystal stability is ${snapshot.crystalStability} percent. Restart the court or return to the Main Menu.`);
+        }
+        this.lastTerminalAnnouncement = state;
+      }
+    } else {
+      this.lastTerminalAnnouncement = '';
+    }
+
+    if (messages.length) updateText(this.announcer, messages.join(' '));
+  }
+
+  announceLevelTwoWarnings(snapshot, messages) {
+    if (snapshot.windWarning && snapshot.windWarning !== this.lastWindWarning) {
+      messages.push(snapshot.windPhase === 'WARNING'
+        ? `Strong gust approaching from ${snapshot.windDirection}. Watch the crystal and prepare to counter-tune the rotors.`
+        : `Eroding gust active from ${snapshot.windDirection}. Keep the crystal centered and counter-tune as needed.`);
+    }
+    this.lastWindWarning = snapshot.windWarning;
+
+    const warningTier = snapshot.crystalStability <= 35
+      ? 3
+      : snapshot.crystalWarning.includes('UNSTABLE')
+        ? 2
+        : snapshot.crystalWarning ? 1 : 0;
+    if (warningTier > this.crystalWarningTier) {
+      messages.push(warningTier === 3
+        ? `Critical crystal stability. Rebalance immediately; stability is ${snapshot.crystalStability} percent.`
+        : warningTier === 2
+          ? `Crystal unstable. Rebalance now; stability is ${snapshot.crystalStability} percent.`
+          : `Crystal drifting. Counter-tilt the beam; stability is ${snapshot.crystalStability} percent.`);
+      this.crystalWarningTier = warningTier;
+    } else if (snapshot.crystalStability >= 80) {
+      this.crystalWarningTier = 0;
+    }
+  }
+
+  resetFeedbackBaseline(snapshot) {
+    this.lastSelectedTower = snapshot.selectedName;
+    this.lastSelectedAngle = snapshot.selectedAngle;
+    this.lastGaugeStates = new Map(snapshot.towerReadings.map((tower) => [
+      tower.name,
+      tower.speed === snapshot.targetSpeed,
+    ]));
+    this.lastGaugeAnnouncementTime = -Infinity;
+    this.lastGameplayElapsed = 0;
+    this.lastWindWarning = '';
+    this.crystalWarningTier = 0;
   }
 
   updateCanvasDescription(snapshot) {

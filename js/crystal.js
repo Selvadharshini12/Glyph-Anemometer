@@ -37,9 +37,9 @@ export function updateCrystalState(crystal, towers, windState, deltaSeconds) {
   crystal.offset = clamp(crystal.offset + crystal.velocity * delta, -BEAM_HALF_LENGTH + 32, BEAM_HALF_LENGTH - 32);
   crystal.stability = Math.round(clamp(100 - Math.abs(crystal.offset) * 1.8, 0, 100));
   crystal.warning = Math.abs(crystal.offset) >= CRITICAL_OFFSET
-    ? 'CRYSTAL UNSTABLE — CORRECT THE BEAM'
+    ? 'CRYSTAL UNSTABLE — REBALANCE NOW'
     : Math.abs(crystal.offset) >= WARNING_OFFSET
-      ? 'CRYSTAL DRIFTING — REBALANCE ROTORS'
+      ? 'CRYSTAL DRIFTING — COUNTER-TILT'
       : '';
   return crystal;
 }

@@ -31,11 +31,11 @@ export function updateWindState(state, deltaSeconds) {
   } else if (state.elapsed < 9) {
     state.phase = 'WARNING';
     state.intensity = 8;
-    state.warning = 'STRONG GUST APPROACHING';
+    state.warning = 'GUST SOON — WATCH CRYSTAL';
   } else if (state.elapsed < 13) {
     state.phase = 'GUST';
     state.intensity = 14;
-    state.warning = 'EROSION GUST ACTIVE';
+    state.warning = 'GUST ACTIVE — COUNTER-TUNE';
   } else if (state.elapsed < 16) {
     state.phase = 'SETTLING';
     state.intensity = 6;

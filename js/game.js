@@ -42,6 +42,7 @@ export class Game {
     this.sceneTime = 0;
     this.alignedTime = 0;
     this.message = 'Select a tower and tune its rotor to the target.';
+    this.feedbackRemaining = 0;
     this.sceneScale = 1;
     this.sceneOffsetX = 0;
     this.sceneOffsetY = 0;
@@ -89,6 +90,7 @@ export class Game {
     this.elapsed = 0;
     this.alignedTime = 0;
     this.victoryTime = 0;
+    this.feedbackRemaining = 0;
     this.message = 'Select a tower and tune its rotor to the target.';
     this.updateTowerReadings();
     this.resetSoundTracking();
@@ -105,6 +107,7 @@ export class Game {
     this.elapsed = 0;
     this.alignedTime = 0;
     this.victoryTime = 0;
+    this.feedbackRemaining = 0;
     this.message = 'Select a tower with ↑ / ↓ or click. Use ← / → to adjust its rotor.';
     this.updateTowerReadings();
     this.resetSoundTracking();
@@ -206,6 +209,7 @@ export class Game {
   select(index) {
     this.selectedIndex = (index + this.towers.length) % this.towers.length;
     this.message = `Adjust ${this.selectedTower.name} until its gauge reaches ${this.stage.targetSpeed} knots.`;
+    this.feedbackRemaining = 1.2;
     this.publish();
   }
 
@@ -221,7 +225,11 @@ export class Game {
       ? getEffectiveWindSpeed(tower, this.stage.targetSpeed, this.windState)
       : windSpeedForAngle(tower.angle, this.stage.targetSpeed);
     this.onSound('rotor');
-    this.message = `Rotor ${String(tower.angle).padStart(3, '0')}°. Reading ${tower.reading} knots.`;
+    const readingStatus = this.isTowerInTune(tower)
+      ? `Target reached; ${this.inTuneCount} of ${this.towers.length} gauges are in tune.`
+      : `Target: ${this.stage.targetSpeed} knots.`;
+    this.message = `${tower.name} · rotor ${String(tower.angle).padStart(3, '0')}° · ${tower.reading} knots. ${readingStatus}`;
+    this.feedbackRemaining = 1.2;
     this.alignedTime = 0;
     this.publish();
   }
@@ -245,6 +253,8 @@ export class Game {
     this.animateRotors(delta);
     if (this.state === 'playing' || this.state === 'level2') {
       this.elapsed += delta;
+      const keepActionFeedback = this.feedbackRemaining > 0;
+      this.feedbackRemaining = Math.max(0, this.feedbackRemaining - delta);
       if (this.level === 2) {
         updateWindState(this.windState, delta);
         this.updateTowerReadings();
@@ -268,14 +278,14 @@ export class Game {
             this.message = this.crystal.warning;
           } else if (this.windState.warning) {
             this.message = this.windState.warning;
-          } else {
+          } else if (!keepActionFeedback) {
             this.message = `${this.inTuneCount} of ${this.towers.length} gauges aligned. Keep the crystal above ${MIN_VICTORY_STABILITY}% stability.`;
           }
         }
       } else if (this.level === 1) {
         if (this.isSolved()) {
           this.alignedTime += delta;
-          this.message = 'Both gauges are aligned. Hold the harmony…';
+          if (!keepActionFeedback) this.message = 'Both gauges are aligned. Hold the harmony…';
           if (this.alignedTime >= ALIGN_DELAY) {
             const finalStage = this.stage.stage === LEVEL_ONE_STAGES.length;
             if (finalStage) this.levelTwoUnlocked = true;
@@ -284,9 +294,11 @@ export class Game {
           }
         } else {
           this.alignedTime = 0;
-          this.message = this.inTuneCount
-            ? `One instrument is in tune. Bring the other to ${this.stage.targetSpeed} knots.`
-            : 'Select a tower and tune its rotor to the target.';
+          if (!keepActionFeedback) {
+            this.message = this.inTuneCount
+              ? `One instrument is in tune. Bring the other to ${this.stage.targetSpeed} knots.`
+              : 'Select a tower and tune its rotor to the target.';
+          }
         }
       }
     }
@@ -404,6 +416,9 @@ export class Game {
     snapshot.message = this.message;
     snapshot.stageNumber = this.level === 2 ? 2 : this.stage.stage;
     snapshot.stageTitle = this.stage.title;
+    snapshot.nextTargetSpeed = this.level === 1 && this.stageIndex < LEVEL_ONE_STAGES.length - 1
+      ? LEVEL_ONE_STAGES[this.stageIndex + 1].targetSpeed
+      : null;
     snapshot.level = this.level;
     snapshot.windDirection = this.level === 2 ? this.windState.direction.name : '';
     snapshot.windIntensity = this.level === 2 ? this.windState.intensity : 0;
